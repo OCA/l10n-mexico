@@ -1,6 +1,6 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* l10n_mx_edi_addenda_volkswagen
+# 	* l10n_mx_cfdi_account_addenda_volkswagen
 #
 msgid ""
 msgstr ""
@@ -15,49 +15,49 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_applicant_name
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_applicant_name
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_applicant_name
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_applicant_name
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_applicant_name
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_applicant_name
 msgid "Applicant Name"
 msgstr "Nombre del solicitante"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_applicant_email
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_applicant_email
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_applicant_email
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_applicant_email
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_applicant_email
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_applicant_email
 msgid "Applicant email"
 msgstr "Email del solicitante"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_division
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_division
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_division
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_division
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_division
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_division
 msgid "Division"
 msgstr "División"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_file
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_file
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_file
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_file
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_file
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_file
 msgid "File"
 msgstr "Archivo"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model,name:l10n_mx_edi_addenda_volkswagen.model_account_move
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model,name:l10n_mx_cfdi_account_addenda_volkswagen.model_account_move
 msgid "Journal Entry"
 msgstr ""
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_reference
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_reference
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_reference
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_reference
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_reference
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_reference
 msgid "Reference"
 msgstr "Referencia"
 
-#. module: l10n_mx_edi_addenda_volkswagen
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_bank_statement_line__vw_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_move__vw_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_volkswagen.field_account_payment__vw_flag
+#. module: l10n_mx_cfdi_account_addenda_volkswagen
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_bank_statement_line__vw_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_move__vw_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_volkswagen.field_account_payment__vw_flag
 msgid "Vw Flag"
 msgstr ""
