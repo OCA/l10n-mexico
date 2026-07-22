@@ -1,6 +1,6 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* l10n_mx_edi_addenda_mabe
+# 	* l10n_mx_cfdi_account_addenda_mabe
 #
 msgid ""
 msgstr ""
@@ -15,43 +15,43 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model_terms:ir.ui.view,arch_db:l10n_mx_edi_addenda_mabe.view_account_move_form_inherit_addenda_mabe
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account_addenda_mabe.view_account_move_form_inherit_addenda_mabe
 msgid "Mabe Addenda"
 msgstr "Addenda Mabe"
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_bank_statement_line__mabe_amount_with_letter
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_move__mabe_amount_with_letter
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_payment__mabe_amount_with_letter
-#: model_terms:ir.ui.view,arch_db:l10n_mx_edi_addenda_mabe.view_account_move_form_inherit_addenda_mabe
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_bank_statement_line__mabe_amount_with_letter
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_move__mabe_amount_with_letter
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_payment__mabe_amount_with_letter
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account_addenda_mabe.view_account_move_form_inherit_addenda_mabe
 msgid "Amount with letter"
 msgstr "Importe con letra"
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model:ir.model,name:l10n_mx_edi_addenda_mabe.model_account_move
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model:ir.model,name:l10n_mx_cfdi_account_addenda_mabe.model_account_move
 msgid "Journal Entry"
 msgstr "Asiento contable"
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_bank_statement_line__mabe_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_move__mabe_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_payment__mabe_flag
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_bank_statement_line__mabe_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_move__mabe_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_payment__mabe_flag
 msgid "Mabe Flag"
 msgstr ""
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_bank_statement_line__mabe_ref1
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_move__mabe_ref1
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_payment__mabe_ref1
-#: model_terms:ir.ui.view,arch_db:l10n_mx_edi_addenda_mabe.view_account_move_form_inherit_addenda_mabe
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_bank_statement_line__mabe_ref1
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_move__mabe_ref1
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_payment__mabe_ref1
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account_addenda_mabe.view_account_move_form_inherit_addenda_mabe
 msgid "Reference 1"
 msgstr "Referencia 1"
 
-#. module: l10n_mx_edi_addenda_mabe
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_bank_statement_line__mabe_ref2
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_move__mabe_ref2
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_mabe.field_account_payment__mabe_ref2
-#: model_terms:ir.ui.view,arch_db:l10n_mx_edi_addenda_mabe.view_account_move_form_inherit_addenda_mabe
+#. module: l10n_mx_cfdi_account_addenda_mabe
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_bank_statement_line__mabe_ref2
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_move__mabe_ref2
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_mabe.field_account_payment__mabe_ref2
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account_addenda_mabe.view_account_move_form_inherit_addenda_mabe
 msgid "Reference 2"
 msgstr "Referencia 2"
