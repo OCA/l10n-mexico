@@ -1,6 +1,6 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
-# 	* l10n_mx_edi_addenda_ford
+# 	* l10n_mx_cfdi_account_addenda_ford
 #
 msgid ""
 msgstr ""
@@ -15,22 +15,22 @@ msgstr ""
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
 
-#. module: l10n_mx_edi_addenda_ford
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_bank_statement_line__ford_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_move__ford_flag
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_payment__ford_flag
+#. module: l10n_mx_cfdi_account_addenda_ford
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_bank_statement_line__ford_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_move__ford_flag
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_payment__ford_flag
 msgid "Ford Flag"
 msgstr ""
 
-#. module: l10n_mx_edi_addenda_ford
-#: model:ir.model,name:l10n_mx_edi_addenda_ford.model_account_move
+#. module: l10n_mx_cfdi_account_addenda_ford
+#: model:ir.model,name:l10n_mx_cfdi_account_addenda_ford.model_account_move
 msgid "Journal Entry"
 msgstr "Asiento contable"
 
-#. module: l10n_mx_edi_addenda_ford
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_bank_statement_line__ford_ref
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_move__ford_ref
-#: model:ir.model.fields,field_description:l10n_mx_edi_addenda_ford.field_account_payment__ford_ref
-#: model_terms:ir.ui.view,arch_db:l10n_mx_edi_addenda_ford.view_account_move_form_inherit_addenda_ford
+#. module: l10n_mx_cfdi_account_addenda_ford
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_bank_statement_line__ford_ref
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_move__ford_ref
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account_addenda_ford.field_account_payment__ford_ref
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account_addenda_ford.view_account_move_form_inherit_addenda_ford
 msgid "Reference"
 msgstr "Referencia"
