@@ -5,6 +5,7 @@ import base64
 import calendar
 import logging
 import zipfile
+from collections import defaultdict
 from datetime import datetime, timedelta
 from io import BytesIO
 
@@ -1283,6 +1284,53 @@ class L10nMxSatDownloadRequest(models.Model):
                 "request_fingerprint": fingerprint,
             }
         )
+
+    @api.model
+    def _cleanup_duplicate_error_requests(self):
+        """Delete requests in error that repeat the parameters of another one.
+
+        Before the fingerprint ignored microseconds, a failing range could be
+        requested on every cron run and leave hundreds of identical requests
+        in error. Requests are grouped by company, document kind, direction,
+        request type and dates (to the second). Each group keeps its most
+        recent request and every request with a SAT request ID, packages or
+        documents; the other requests in error are deleted. Run it once from
+        ``odoo-bin shell``::
+
+            env["l10n_mx_sat.download.request"]._cleanup_duplicate_error_requests()
+            env.cr.commit()
+
+        :return: number of deleted requests
+        """
+        companies = self.search([("state", "=", "error")]).company_id
+        groups = defaultdict(list)
+        for request in self.search(
+            [("company_id", "in", companies.ids)], order="create_date desc, id desc"
+        ):
+            key = build_request_fingerprint(
+                request.company_id.id,
+                request.document_kind,
+                request.direction,
+                request.request_type,
+                request.date_from,
+                request.date_to,
+            )
+            groups[key].append(request)
+        duplicates = self.browse(
+            [
+                request.id
+                for group in groups.values()
+                for request in group[1:]
+                if request.state == "error"
+                and not (
+                    request.sat_request_id
+                    or request.package_ids
+                    or request.document_ids
+                )
+            ]
+        )
+        duplicates.unlink()
+        return len(duplicates)
 
     @api.model
     def _backfill_should_wait(self, last_done):

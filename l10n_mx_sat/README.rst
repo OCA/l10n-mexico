@@ -175,6 +175,15 @@ run requests that range starting one second earlier, which the SAT takes
 as new parameters. The one second overlap is harmless: documents are
 matched by UUID.
 
+Older versions could leave many identical requests in error. To delete
+them, keeping the most recent one and those with SAT data, run from
+``odoo-bin shell``:
+
+.. code:: python
+
+   env["l10n_mx_sat.download.request"]._cleanup_duplicate_error_requests()
+   env.cr.commit()
+
 Downstream modules
 ------------------
 

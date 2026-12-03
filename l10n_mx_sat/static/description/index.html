@@ -499,6 +499,13 @@ completed, if there is one. Otherwise it stays in error, and the daily
 run requests that range starting one second earlier, which the SAT takes
 as new parameters. The one second overlap is harmless: documents are
 matched by UUID.</p>
+<p>Older versions could leave many identical requests in error. To delete
+them, keeping the most recent one and those with SAT data, run from
+<tt class="docutils literal"><span class="pre">odoo-bin</span> shell</tt>:</p>
+<pre class="code python literal-block">
+<span class="n">env</span><span class="p">[</span><span class="s2">&quot;l10n_mx_sat.download.request&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">_cleanup_duplicate_error_requests</span><span class="p">()</span><span class="w">
+</span><span class="n">env</span><span class="o">.</span><span class="n">cr</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+</pre>
 </div>
 <div class="section" id="downstream-modules">
 <h3>Downstream modules</h3>

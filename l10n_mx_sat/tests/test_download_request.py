@@ -2105,6 +2105,44 @@ class TestDownloadRequest(TransactionCase):
             self.assertEqual(Request.search(flow_domain), req)
             mock_trigger.assert_not_called()
 
+    def test_cleanup_duplicate_error_requests(self):
+        Request = self.env["l10n_mx_sat.download.request"]
+        Request.search([("company_id", "=", self.company.id)]).unlink()
+
+        def legacy_error(microsecond, **vals):
+            # Each run kept other microseconds, so fingerprints never matched.
+            return self._create_request(
+                state="error",
+                error_message="Failed to resolve 'sat.gob.mx'",
+                date_to=datetime(2026, 2, 28, 23, 59, 59, microsecond),
+                request_fingerprint=f"legacy-{microsecond}",
+                **vals,
+            )
+
+        useless = legacy_error(1) | legacy_error(2)
+        with_sat_id = legacy_error(3, sat_request_id="SOL-KEEP")
+        with_package = legacy_error(4)
+        self._create_package(with_package)
+        with_document = legacy_error(5)
+        self.env["l10n_mx_sat.document"]._upsert_from_metadata_row(
+            {"uuid": "66666666-7777-8888-9999-000000000000", "sat_status": "valid"},
+            self.company,
+            with_document,
+        )
+        newest = legacy_error(6)
+        other_range = self._create_request(
+            state="error",
+            date_from="2026-03-01 00:00:00",
+            date_to="2026-03-31 23:59:59",
+        )
+
+        self.assertEqual(Request._cleanup_duplicate_error_requests(), 2)
+        self.assertFalse(useless.exists())
+        kept = with_sat_id | with_package | with_document | newest | other_range
+        self.assertCountEqual(
+            Request.search([("company_id", "=", self.company.id)]).ids, kept.ids
+        )
+
 
 @tagged("post_install", "-at_install")
 class TestMultiCompanySAT(TransactionCase):
