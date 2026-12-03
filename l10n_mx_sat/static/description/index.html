@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
-<title>Mexico - SAT Connection</title>
+<title>README.rst</title>
 <style type="text/css">
 
 /*
@@ -481,6 +481,14 @@ download requests for each enabled company and for each enabled flow.</p>
 filters for company, SAT status, direction, and document type.</p>
 <p>Open <strong>SAT &gt; Download Requests</strong> to monitor request states, packages,
 and errors.</p>
+</div>
+<div class="section" id="automatic-retries">
+<h3>Automatic retries</h3>
+<p>Network errors and the SAT answer 404 (“Error no controlado”) do not
+stop a request: the cron retries the same request up to 5 times, waiting
+15, 30, 60, 120 and 240 minutes, and then sets it in error. The request
+form shows the number of automatic retries and the time of the next
+attempt. <strong>Retry</strong> on a request in error starts the count again.</p>
 </div>
 <div class="section" id="downstream-modules">
 <h3>Downstream modules</h3>

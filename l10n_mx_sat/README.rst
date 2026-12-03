@@ -154,6 +154,15 @@ filters for company, SAT status, direction, and document type.
 Open **SAT > Download Requests** to monitor request states, packages,
 and errors.
 
+Automatic retries
+-----------------
+
+Network errors and the SAT answer 404 ("Error no controlado") do not
+stop a request: the cron retries the same request up to 5 times, waiting
+15, 30, 60, 120 and 240 minutes, and then sets it in error. The request
+form shows the number of automatic retries and the time of the next
+attempt. **Retry** on a request in error starts the count again.
+
 Downstream modules
 ------------------
 

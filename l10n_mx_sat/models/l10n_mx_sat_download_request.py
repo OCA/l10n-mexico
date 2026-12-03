@@ -8,6 +8,7 @@ import zipfile
 from datetime import datetime, timedelta
 from io import BytesIO
 
+import requests
 from lxml import etree
 
 from odoo import api, fields, models
@@ -21,6 +22,7 @@ from ..services import (
     SAT_CODE_MAX_ELEMENTS,
     SAT_CODE_NO_INFO,
     SAT_CODE_SUCCESS,
+    SAT_CODE_UNHANDLED_ERROR,
     SAT_DOWNLOAD_EXPIRED,
     SAT_DOWNLOAD_MAX_REACHED,
     SAT_METADATA_DEFAULT_WINDOW_DAYS,
@@ -45,12 +47,17 @@ from ..services.sat_metadata import (
 _logger = logging.getLogger(__name__)
 
 # Active states: do not recreate identical fingerprint while one is open.
+# The cron processes them once ``next_process_at`` is reached.
 _ACTIVE_REQUEST_STATES = ("draft", "requested", "processing", "ready", "downloading")
 # Historical months wait for a later cron run instead of downloading in one sync.
 _BACKFILL_MIN_INTERVAL = timedelta(hours=20)
-_IMMEDIATE_PROCESS_STATES = ("draft", "ready", "downloading")
-_WAITING_SAT_STATES = ("requested", "processing")
 _VERIFY_RETRY_MINUTES = 15
+# Network errors and SAT 404 are retried on the same request with backoff.
+_MAX_TRANSIENT_RETRIES = 5
+_TRANSIENT_EXCEPTIONS = (
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout,
+)
 
 _SYNC_PENDING_PARAM = "l10n_mx_sat.sync_pending_company_ids"
 _QUEUED_REQUESTS_PARAM = "l10n_mx_sat.queued_request_ids"
@@ -139,9 +146,10 @@ class L10nMxSatDownloadRequest(models.Model):
         string="Next process at",
         readonly=True,
         index=True,
-        help="Earliest datetime when the cron should verify this request again "
-        "after the SAT accepted it but has not finished processing.",
+        help="Earliest datetime when the cron should process this request again: "
+        "the SAT has not finished processing it, or a temporary error is retried.",
     )
+    retry_count = fields.Integer(string="Automatic retries", readonly=True)
     document_count = fields.Integer(string="Processed documents", readonly=True)
     reported_cfdi_count = fields.Integer(string="SAT reported CFDIs", readonly=True)
     can_retry = fields.Boolean(
@@ -250,20 +258,41 @@ class L10nMxSatDownloadRequest(models.Model):
         selection = dict(self.fields_get([field_name])[field_name]["selection"])
         return selection.get(value, value)
 
+    def _format_request_error(self, cod_estatus, message):
+        return self.env._(
+            "SAT rejected the download request. "
+            "CodEstatus=%(code)s (%(label)s). SAT message: %(message)s",
+            code=cod_estatus or self.env._("(empty)"),
+            label=self._sat_status_code_label(cod_estatus),
+            message=message or self.env._("(no message)"),
+        )
+
     def _write_request_error(self, cod_estatus, message):
-        code_label = self._sat_status_code_label(cod_estatus)
         self.write(
             {
                 "state": "error",
-                "error_message": self.env._(
-                    "SAT rejected the download request. "
-                    "CodEstatus=%(code)s (%(label)s). SAT message: %(message)s",
-                    code=cod_estatus or self.env._("(empty)"),
-                    label=code_label,
-                    message=message or self.env._("(no message)"),
-                ),
+                "error_message": self._format_request_error(cod_estatus, message),
             }
         )
+
+    def _schedule_transient_retry(self, message):
+        """Retry the same request later after a network error or SAT 404.
+
+        The delay doubles on each attempt; after ``_MAX_TRANSIENT_RETRIES``
+        attempts the request moves to error.
+        """
+        self.ensure_one()
+        retry_count = self.retry_count + 1
+        vals = {"retry_count": retry_count, "error_message": message}
+        if retry_count > _MAX_TRANSIENT_RETRIES:
+            vals.update(state="error", next_process_at=False)
+        else:
+            delay = timedelta(minutes=_VERIFY_RETRY_MINUTES * 2 ** (retry_count - 1))
+            vals.update(
+                state=self._get_retry_target_state(),
+                next_process_at=fields.Datetime.now() + delay,
+            )
+        self.write(vals)
 
     def _complete_verify_no_info(self):
         """Mark verification as successful with zero documents in the range."""
@@ -377,6 +406,7 @@ class L10nMxSatDownloadRequest(models.Model):
                     "sat_request_id": sat_request_id,
                     "error_message": False,
                     "next_process_at": False,
+                    "retry_count": 0,
                 }
             )
             return
@@ -397,6 +427,12 @@ class L10nMxSatDownloadRequest(models.Model):
             self._handle_max_elements_exceeded()
             return
 
+        if cod_estatus == SAT_CODE_UNHANDLED_ERROR:
+            self._schedule_transient_retry(
+                self._format_request_error(cod_estatus, message)
+            )
+            return
+
         if cod_estatus in SAT_REJECT_CODES:
             self._write_request_error(cod_estatus, message)
             return
@@ -408,6 +444,7 @@ class L10nMxSatDownloadRequest(models.Model):
                     "sat_request_id": sat_request_id,
                     "error_message": False,
                     "next_process_at": False,
+                    "retry_count": 0,
                 }
             )
             return
@@ -559,20 +596,19 @@ class L10nMxSatDownloadRequest(models.Model):
                 }
             )
         elif estado == 0:
-            self.write(
-                {
-                    "state": "error",
-                    "error_message": self.env._(
-                        "SAT returned an invalid EstadoSolicitud (0). "
-                        "CodEstatus=%(ce)s (%(ce_label)s). "
-                        "CodigoEstadoSolicitud=%(ces)s. SAT message: %(msg)s",
-                        ce=cod_estatus or self.env._("(empty)"),
-                        ce_label=self._sat_status_code_label(cod_estatus),
-                        ces=request_status_code or self.env._("(empty)"),
-                        msg=message or self.env._("(no message)"),
-                    ),
-                }
+            error_message = self.env._(
+                "SAT returned an invalid EstadoSolicitud (0). "
+                "CodEstatus=%(ce)s (%(ce_label)s). "
+                "CodigoEstadoSolicitud=%(ces)s. SAT message: %(msg)s",
+                ce=cod_estatus or self.env._("(empty)"),
+                ce_label=self._sat_status_code_label(cod_estatus),
+                ces=request_status_code or self.env._("(empty)"),
+                msg=message or self.env._("(no message)"),
             )
+            if cod_estatus == SAT_CODE_UNHANDLED_ERROR:
+                self._schedule_transient_retry(error_message)
+            else:
+                self.write({"state": "error", "error_message": error_message})
         else:
             self.write(
                 {
@@ -622,7 +658,14 @@ class L10nMxSatDownloadRequest(models.Model):
             )
 
         target_state = self._get_retry_target_state()
-        self.write({"state": target_state, "error_message": False})
+        self.write(
+            {
+                "state": target_state,
+                "error_message": False,
+                "retry_count": 0,
+                "next_process_at": False,
+            }
+        )
 
         try:
             with self.env.cr.savepoint():
@@ -819,21 +862,16 @@ class L10nMxSatDownloadRequest(models.Model):
     def _is_request_executable(self, request, now=None):
         """Return True when a request can be processed by the cron now."""
         now = now or fields.Datetime.now()
-        if request.state in _IMMEDIATE_PROCESS_STATES:
-            return True
-        if request.state in _WAITING_SAT_STATES:
-            return not request.next_process_at or request.next_process_at <= now
-        return False
+        return request.state in _ACTIVE_REQUEST_STATES and (
+            not request.next_process_at or request.next_process_at <= now
+        )
 
     @api.model
     def _build_executable_work_domain(self, company_ids=None):
         """Domain for SAT requests that the cron can process immediately."""
         now = fields.Datetime.now()
         domain = [
-            "|",
-            ("state", "in", _IMMEDIATE_PROCESS_STATES),
-            "&",
-            ("state", "in", _WAITING_SAT_STATES),
+            ("state", "in", _ACTIVE_REQUEST_STATES),
             "|",
             ("next_process_at", "=", False),
             ("next_process_at", "<=", now),
@@ -876,14 +914,18 @@ class L10nMxSatDownloadRequest(models.Model):
 
     @api.model
     def _cron_get_next_deferred_at(self, pending_company_ids):
-        """Return the earliest future verification datetime, if any."""
+        """Return the earliest future verification or retry datetime, if any."""
         now = fields.Datetime.now()
         domain = [
-            ("state", "in", _WAITING_SAT_STATES),
+            ("state", "in", _ACTIVE_REQUEST_STATES),
             ("next_process_at", ">", now),
         ]
         if pending_company_ids:
-            domain = [("company_id", "in", list(pending_company_ids))] + domain
+            domain = [
+                "|",
+                ("company_id", "in", list(pending_company_ids)),
+                ("id", "in", self._parse_param_ids(_QUEUED_REQUESTS_PARAM)),
+            ] + domain
         request = self.search(domain, order="next_process_at asc", limit=1)
         return request.next_process_at if request else None
 
@@ -924,13 +966,16 @@ class L10nMxSatDownloadRequest(models.Model):
         now = fields.Datetime.now()
         queued_ids = self._parse_param_ids(_QUEUED_REQUESTS_PARAM)
         if queued_ids:
+            # Waiting requests stay queued until their next_process_at.
             queued_requests = (
                 self.browse(queued_ids)
                 .exists()
-                .filtered(lambda rec: self._is_request_executable(rec, now))
+                .filtered(lambda rec: rec.state in _ACTIVE_REQUEST_STATES)
             )
-            requests_to_process |= queued_requests
             self._write_param_ids(_QUEUED_REQUESTS_PARAM, queued_requests.ids)
+            requests_to_process |= queued_requests.filtered(
+                lambda rec: self._is_request_executable(rec, now)
+            )
 
         selected_ids = set(requests_to_process.ids)
         if pending_companies:
@@ -1052,11 +1097,16 @@ class L10nMxSatDownloadRequest(models.Model):
                         successful_requests |= request
             except Exception as exc:
                 request_safe = request.exists()
-                if request_safe:
+                if request_safe and isinstance(exc, _TRANSIENT_EXCEPTIONS):
+                    request_safe._schedule_transient_retry(str(exc))
+                elif request_safe:
                     request_safe.write({"state": "error", "error_message": str(exc)})
                 _logger.exception("Error processing SAT request id=%s", request.id)
 
-        self._remove_param_ids(_QUEUED_REQUESTS_PARAM, batch.ids)
+        finished = batch - batch.exists().filtered(
+            lambda rec: rec.state in _ACTIVE_REQUEST_STATES
+        )
+        self._remove_param_ids(_QUEUED_REQUESTS_PARAM, finished.ids)
 
         for request in successful_requests:
             company = request.company_id

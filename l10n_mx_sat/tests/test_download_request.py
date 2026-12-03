@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
+import requests
+
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
@@ -21,6 +23,7 @@ from odoo.addons.l10n_mx_sat.services import (
     SAT_CODE_MAX_ELEMENTS,
     SAT_CODE_NO_INFO,
     SAT_CODE_SUCCESS,
+    SAT_CODE_UNHANDLED_ERROR,
     SAT_DOWNLOAD_EXPIRED,
     SAT_DOWNLOAD_MAX_REACHED,
     SAT_REQUEST_STATUS_ACCEPTED,
@@ -173,6 +176,21 @@ class TestDownloadRequest(TransactionCase):
     def _patch_factory(self, mock_client):
         return patch(_PATCH_GET_CLIENT, return_value=mock_client)
 
+    def _setup_single_flow(self):
+        """Keep only the received CFDI flow, starting on a fixed past date."""
+        self.env["l10n_mx_sat.download.request"].search(
+            [("company_id", "=", self.company.id)]
+        ).unlink()
+        self.company.write(
+            {
+                "l10n_mx_sat_download_cfdi_issued": False,
+                "l10n_mx_sat_download_cfdi_received": True,
+                "l10n_mx_sat_download_retention_issued": False,
+                "l10n_mx_sat_download_retention_received": False,
+                "l10n_mx_sat_sync_from": "2026-01-01",
+            }
+        )
+
     def _build_zip_b64(self, files):
         buffer = BytesIO()
         with zipfile.ZipFile(buffer, "w") as zf:
@@ -214,11 +232,12 @@ class TestDownloadRequest(TransactionCase):
             "sat_request_id": "SOL-12345",
             "message": "Solicitud aceptada",
         }
-        req = self._create_request()
+        req = self._create_request(retry_count=3)
         with self._patch_factory(client):
             req._action_request()
         self.assertEqual(req.state, "requested")
         self.assertEqual(req.sat_request_id, "SOL-12345")
+        self.assertEqual(req.retry_count, 0)
 
     def test_action_request_duplicate_5002(self):
         client = self._mock_client()
@@ -525,7 +544,9 @@ class TestDownloadRequest(TransactionCase):
             "packages": [],
             "message": "Solicitud Accepted",
         }
-        req = self._create_request(state="error", error_message="Fallo inicial")
+        req = self._create_request(
+            state="error", error_message="Fallo inicial", retry_count=6
+        )
         count_before = self.env["l10n_mx_sat.download.request"].search_count(
             [("company_id", "=", self.company.id)]
         )
@@ -533,6 +554,7 @@ class TestDownloadRequest(TransactionCase):
             req.action_retry()
         self.assertEqual(req.state, "done")
         self.assertFalse(req.error_message)
+        self.assertEqual(req.retry_count, 0)
         self.assertEqual(
             self.env["l10n_mx_sat.download.request"].search_count(
                 [("company_id", "=", self.company.id)]
@@ -1132,6 +1154,43 @@ class TestDownloadRequest(TransactionCase):
         self.assertEqual(req.state, "error")
         self.assertIn("Auth failed", req.error_message)
 
+    @mute_logger("odoo.addons.l10n_mx_sat.models.l10n_mx_sat_download_request")
+    def test_cron_keeps_waiting_queued_request(self):
+        """A queued request of a company without auto download is not lost."""
+        Request = self.env["l10n_mx_sat.download.request"]
+        queue_param = "l10n_mx_sat.queued_request_ids"
+        self.company.l10n_mx_sat_auto_download = False
+        req = self._create_request()
+        client = self._mock_client()
+        client.authenticate.side_effect = requests.exceptions.ConnectionError(
+            "Failed to resolve 'sat.gob.mx'"
+        )
+        with (
+            self._patch_factory(client),
+            patch.object(type(Request), "_cron_trigger") as mock_trigger,
+        ):
+            req.action_queue()
+            mock_trigger.reset_mock()
+            Request._cron_process_requests()
+            self.assertEqual(req.retry_count, 1)
+            self.assertIn(req.id, Request._parse_param_ids(queue_param))
+            mock_trigger.assert_called_once_with(at=req.next_process_at)
+            other = self.env["res.company"].create({"name": "Other SAT company"})
+            self.assertEqual(
+                Request._cron_get_next_deferred_at([other.id]), req.next_process_at
+            )
+
+            client.authenticate.side_effect = None
+            client.request_download.return_value = {
+                "cod_estatus": SAT_CODE_NO_INFO,
+                "sat_request_id": "",
+                "message": "No info",
+            }
+            req.next_process_at = fields.Datetime.now() - timedelta(seconds=1)
+            Request._cron_process_requests()
+        self.assertEqual(req.state, "done")
+        self.assertNotIn(req.id, Request._parse_param_ids(queue_param))
+
     def test_action_request_no_info_without_id_completes(self):
         client = self._mock_client()
         client.request_download.return_value = {
@@ -1470,6 +1529,8 @@ class TestDownloadRequest(TransactionCase):
         self.assertTrue(Request._is_request_executable(waiting_past, now=now))
         self.assertFalse(Request._is_request_executable(waiting_future, now=now))
         self.assertFalse(Request._is_request_executable(done, now=now))
+        draft.next_process_at = now + timedelta(hours=1)
+        self.assertFalse(Request._is_request_executable(draft, now=now))
 
     def test_ensure_scheduled_skips_last_error_5002(self):
         Request = self.env["l10n_mx_sat.download.request"]
@@ -1841,6 +1902,100 @@ class TestDownloadRequest(TransactionCase):
             req = Request._create_next_request(self.company, "cfdi", "received", "xml")
         self.assertTrue(req)
         self.assertIsNone(req.date_from.tzinfo)
+
+    def test_schedule_transient_retry_backoff(self):
+        req = self._create_request()
+        now = fields.Datetime.now()
+        minute = timedelta(minutes=1)
+        req._schedule_transient_retry("Temporary failure")
+        self.assertEqual(req.state, "draft")
+        self.assertEqual(req.retry_count, 1)
+        self.assertEqual(req.error_message, "Temporary failure")
+        self.assertAlmostEqual(
+            req.next_process_at, now + timedelta(minutes=15), delta=minute
+        )
+        req._schedule_transient_retry("Temporary failure")
+        self.assertEqual(req.retry_count, 2)
+        self.assertAlmostEqual(
+            req.next_process_at, now + timedelta(minutes=30), delta=minute
+        )
+
+    def test_action_request_unhandled_error_404_retries(self):
+        client = self._mock_client()
+        client.request_download.return_value = {
+            "cod_estatus": SAT_CODE_UNHANDLED_ERROR,
+            "sat_request_id": "",
+            "message": "Error no controlado",
+        }
+        req = self._create_request()
+        with self._patch_factory(client):
+            req._action_request()
+        self.assertEqual(req.state, "draft")
+        self.assertEqual(req.retry_count, 1)
+        self.assertGreater(req.next_process_at, fields.Datetime.now())
+        self.assertIn("404", req.error_message)
+
+    def test_action_verify_unhandled_error_404_retries(self):
+        client = self._mock_client()
+        client.verify_download.return_value = {
+            "cod_estatus": SAT_CODE_UNHANDLED_ERROR,
+            "request_status": 0,
+            "request_status_code": "",
+            "reported_cfdi_count": 0,
+            "packages": [],
+            "message": "Error no controlado",
+        }
+        req = self._create_request(state="requested", sat_request_id="SOL-404")
+        with self._patch_factory(client):
+            req._action_verify()
+        self.assertEqual(req.state, "requested")
+        self.assertEqual(req.retry_count, 1)
+        self.assertGreater(req.next_process_at, fields.Datetime.now())
+        self.assertIn("EstadoSolicitud (0)", req.error_message)
+
+    @mute_logger("odoo.addons.l10n_mx_sat.models.l10n_mx_sat_download_request")
+    def test_cron_network_error_retries_same_request(self):
+        Request = self.env["l10n_mx_sat.download.request"]
+        self._setup_single_flow()
+        flow_domain = [("company_id", "=", self.company.id)]
+        client = self._mock_client()
+        client.authenticate.side_effect = requests.exceptions.ConnectionError(
+            "Failed to resolve 'cfdidescargamasivasolicitud.clouda.sat.gob.mx'"
+        )
+        with (
+            self._patch_factory(client),
+            patch.object(type(Request), "_cron_trigger") as mock_trigger,
+        ):
+            Request._cron_process_requests(companies=self.company)
+            req = Request.search(flow_domain)
+            self.assertEqual(len(req), 1)
+            self.assertEqual(req.state, "draft")
+            self.assertEqual(req.retry_count, 1)
+            self.assertGreater(req.next_process_at, fields.Datetime.now())
+            self.assertIn("Failed to resolve", req.error_message)
+            mock_trigger.assert_called_once_with(at=req.next_process_at)
+
+            # A run before the retry time neither calls the SAT nor duplicates.
+            mock_trigger.reset_mock()
+            client.authenticate.reset_mock()
+            Request._cron_process_requests(companies=self.company)
+            client.authenticate.assert_not_called()
+            self.assertEqual(Request.search(flow_domain), req)
+            mock_trigger.assert_called_once_with(at=req.next_process_at)
+
+            for retry_count in range(2, 7):
+                req.next_process_at = fields.Datetime.now() - timedelta(seconds=1)
+                Request._cron_process_requests(companies=self.company)
+                self.assertEqual(req.retry_count, retry_count)
+            self.assertEqual(req.state, "error")
+            self.assertFalse(req.next_process_at)
+            self.assertEqual(Request.search(flow_domain), req)
+
+            # The failed range is not requested again.
+            mock_trigger.reset_mock()
+            Request._cron_process_requests(companies=self.company)
+            self.assertEqual(Request.search(flow_domain), req)
+            mock_trigger.assert_not_called()
 
 
 @tagged("post_install", "-at_install")
