@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
 import base64
+import hashlib
 import zipfile
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -101,6 +102,23 @@ class TestSatMetadata(TransactionCase):
         )
         self.assertTrue(fp_none_dates)
         self.assertNotEqual(fp1, fp_none_dates)
+
+    def test_build_request_fingerprint_ignores_microseconds(self):
+        fi = datetime(2026, 11, 29)
+        ff = datetime(2026, 11, 29, 23, 59, 59)
+        fp = build_request_fingerprint(1, "cfdi", "received", "xml", fi, ff)
+        fp_micro = build_request_fingerprint(
+            1,
+            "cfdi",
+            "received",
+            "xml",
+            fi.replace(microsecond=125),
+            ff.replace(microsecond=936297),
+        )
+        self.assertEqual(fp, fp_micro)
+        # Dates without microseconds keep their previous fingerprint.
+        payload = b"1|cfdi|received|xml|2026-11-29T00:00:00|2026-11-29T23:59:59"
+        self.assertEqual(fp, hashlib.sha256(payload).hexdigest())
 
 
 @tagged("post_install", "-at_install")
