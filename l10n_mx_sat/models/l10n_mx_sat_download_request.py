@@ -388,15 +388,7 @@ class L10nMxSatDownloadRequest(models.Model):
         message = sat_str(result.get("message"))
 
         if cod_estatus == SAT_CODE_DUPLICATE_LIFETIME:
-            self.write(
-                {
-                    "state": "error",
-                    "error_message": self.env._(
-                        "SAT: duplicate request (5002). Will not retry "
-                        "automatically with the same parameters."
-                    ),
-                }
-            )
+            self._handle_duplicate_request()
             return
 
         if sat_request_id and cod_estatus in (SAT_CODE_SUCCESS, SAT_CODE_NO_INFO):
@@ -450,6 +442,56 @@ class L10nMxSatDownloadRequest(models.Model):
             return
 
         self._write_request_error(cod_estatus, message)
+
+    def _handle_duplicate_request(self):
+        """Reuse the SAT request ID of an accepted twin on SAT 5002.
+
+        The SAT rejects a request whose parameters were already requested
+        twice. When another request for the same range, not completed yet,
+        already has a SAT request ID, verify that one instead. Dates are
+        compared to the second: requests created before the fingerprint
+        ignored microseconds can keep them.
+        """
+        self.ensure_one()
+        date_from = self.date_from.replace(microsecond=0)
+        date_to = self.date_to.replace(microsecond=0)
+        one_second = timedelta(seconds=1)
+        twin = self.search(
+            [
+                ("id", "!=", self.id),
+                ("company_id", "=", self.company_id.id),
+                ("document_kind", "=", self.document_kind),
+                ("direction", "=", self.direction),
+                ("request_type", "=", self.request_type),
+                ("date_from", ">=", date_from),
+                ("date_from", "<", date_from + one_second),
+                ("date_to", ">=", date_to),
+                ("date_to", "<", date_to + one_second),
+                ("sat_request_id", "!=", False),
+                ("state", "!=", "done"),
+            ],
+            order="create_date desc, id desc",
+            limit=1,
+        )
+        if twin:
+            self.write(
+                {
+                    "state": "requested",
+                    "sat_request_id": twin.sat_request_id,
+                    "error_message": False,
+                    "next_process_at": False,
+                }
+            )
+            return
+        self.write(
+            {
+                "state": "error",
+                "error_message": self.env._(
+                    "SAT: duplicate request (5002). Will not retry "
+                    "automatically with the same parameters."
+                ),
+            }
+        )
 
     def _handle_max_elements_exceeded(self):
         """Split request window on SAT 5003 (metadata/XML volume limit)."""
@@ -1134,21 +1176,8 @@ class L10nMxSatDownloadRequest(models.Model):
             )
             if pending:
                 continue
-            last_error = self.search(
-                [
-                    ("company_id", "=", company.id),
-                    ("document_kind", "=", document_kind),
-                    ("direction", "=", direction),
-                    ("request_type", "=", request_type),
-                    ("state", "=", "error"),
-                ],
-                order="write_date desc",
-                limit=1,
-            )
-            if last_error and SAT_CODE_DUPLICATE_LIFETIME in (
-                last_error.error_message or ""
-            ):
-                continue
+            # The next range starts after the last completed request; a
+            # failed range is retried once a day (see _create_next_request).
             req = self._create_next_request(
                 company, document_kind, direction, request_type
             )
@@ -1158,6 +1187,12 @@ class L10nMxSatDownloadRequest(models.Model):
                     req.name,
                     company.name,
                 )
+
+    def _is_duplicate_rejection(self):
+        """Return True when the SAT rejected these exact parameters (5002)."""
+        return self.state == "error" and SAT_CODE_DUPLICATE_LIFETIME in (
+            self.error_message or ""
+        )
 
     @api.model
     def _create_next_request(self, company, document_kind, direction, request_type):
@@ -1209,15 +1244,31 @@ class L10nMxSatDownloadRequest(models.Model):
         ):
             return self.browse()
 
-        fingerprint = build_request_fingerprint(
-            company.id,
-            document_kind,
-            direction,
-            request_type,
-            date_from,
-            date_to,
-        )
-        if self.search([("request_fingerprint", "=", fingerprint)], limit=1):
+        params = (company.id, document_kind, direction, request_type)
+        fingerprint = build_request_fingerprint(*params, date_from, date_to)
+        existing = self.search([("request_fingerprint", "=", fingerprint)], limit=1)
+        if existing._is_duplicate_rejection():
+            # The SAT rejects these exact parameters: start one second
+            # earlier, only once. The overlap is harmless, documents are
+            # matched by UUID.
+            date_from -= timedelta(seconds=1)
+            fingerprint = build_request_fingerprint(*params, date_from, date_to)
+            existing = self.search([("request_fingerprint", "=", fingerprint)], limit=1)
+        if existing:
+            # Retry a failed range on the same request, once a day.
+            if (
+                existing.state == "error"
+                and not existing._is_duplicate_rejection()
+                and not self._backfill_should_wait(existing)
+            ):
+                existing.write(
+                    {
+                        "state": existing._get_retry_target_state(),
+                        "retry_count": 0,
+                        "next_process_at": False,
+                    }
+                )
+                return existing
             return self.browse()
 
         return self.create(

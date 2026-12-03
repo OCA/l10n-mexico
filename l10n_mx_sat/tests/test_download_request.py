@@ -191,6 +191,14 @@ class TestDownloadRequest(TransactionCase):
             }
         )
 
+    def _set_write_date(self, requests, write_date):
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE l10n_mx_sat_download_request SET write_date = %s WHERE id IN %s",
+            (write_date, tuple(requests.ids)),
+        )
+        requests.invalidate_recordset(["write_date"])
+
     def _build_zip_b64(self, files):
         buffer = BytesIO()
         with zipfile.ZipFile(buffer, "w") as zf:
@@ -251,6 +259,71 @@ class TestDownloadRequest(TransactionCase):
             req._action_request()
         self.assertEqual(req.state, "error")
         self.assertIn("5002", req.error_message)
+
+    def test_action_request_duplicate_5002_adopts_accepted_twin(self):
+        # Twin created before the fingerprint ignored microseconds.
+        self._create_request(
+            state="error",
+            sat_request_id="SOL-TWIN",
+            date_to=datetime(2026, 2, 28, 23, 59, 59, 936297),
+            request_fingerprint="legacy-fingerprint",
+        )
+        self._create_request(
+            state="done",
+            sat_request_id="SOL-DONE",
+            request_fingerprint="legacy-done-fingerprint",
+        )
+        client = self._mock_client()
+        client.request_download.return_value = {
+            "cod_estatus": SAT_CODE_DUPLICATE_LIFETIME,
+            "sat_request_id": "",
+            "message": "Solicitud duplicada",
+        }
+        client.verify_download.return_value = {
+            "cod_estatus": SAT_CODE_SUCCESS,
+            "request_status": SAT_REQUEST_STATUS_ACCEPTED,
+            "request_status_code": SAT_CODE_SUCCESS,
+            "reported_cfdi_count": 0,
+            "packages": [],
+            "message": "Accepted",
+        }
+        req = self._create_request()
+        with self._patch_factory(client):
+            req._process_request_pipeline()
+        self.assertEqual(req.sat_request_id, "SOL-TWIN")
+        self.assertEqual(req.state, "processing")
+        self.assertFalse(req.error_message)
+        self.assertEqual(client.verify_download.call_args.args[2], "SOL-TWIN")
+
+    def test_cron_duplicate_5002_without_twin_does_not_loop(self):
+        Request = self.env["l10n_mx_sat.download.request"]
+        self._setup_single_flow()
+        client = self._mock_client()
+        client.request_download.return_value = {
+            "cod_estatus": SAT_CODE_DUPLICATE_LIFETIME,
+            "sat_request_id": "",
+            "message": "Solicitud duplicada",
+        }
+        with (
+            self._patch_factory(client),
+            patch.object(type(Request), "_cron_trigger") as mock_trigger,
+        ):
+            # The rejected range is requested once more, one second earlier.
+            Request._cron_process_requests(companies=self.company)
+            mock_trigger.assert_called_once_with()
+            mock_trigger.reset_mock()
+            Request._cron_process_requests(companies=self.company)
+            mock_trigger.assert_not_called()
+            Request._cron_process_requests(companies=self.company)
+        rows = Request.search([("company_id", "=", self.company.id)])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(set(rows.mapped("state")), {"error"})
+        self.assertTrue(all("5002" in msg for msg in rows.mapped("error_message")))
+        self.assertEqual(
+            min(rows.mapped("date_from")), datetime(2025, 12, 31, 23, 59, 59)
+        )
+        self.assertEqual(client.request_download.call_count, 2)
+        mock_trigger.assert_not_called()
 
     def test_action_request_max_elements_splits(self):
         client = self._mock_client()
@@ -1532,33 +1605,67 @@ class TestDownloadRequest(TransactionCase):
         draft.next_process_at = now + timedelta(hours=1)
         self.assertFalse(Request._is_request_executable(draft, now=now))
 
-    def test_ensure_scheduled_skips_last_error_5002(self):
-        Request = self.env["l10n_mx_sat.download.request"]
-        Request.search([("company_id", "=", self.company.id)]).unlink()
-        self.company.write(
-            {
-                "l10n_mx_sat_download_cfdi_issued": False,
-                "l10n_mx_sat_download_cfdi_received": True,
-                "l10n_mx_sat_download_retention_issued": False,
-                "l10n_mx_sat_download_retention_received": False,
-            }
+    def _setup_failed_next_range(self, **vals):
+        """Create the next range of the flow in error with ``vals``.
+
+        The last completed range ends on 2026-01-10, so the next range ends
+        on 2026-01-31 (month end) whatever the current date.
+        """
+        self._setup_single_flow()
+        last_done = self._create_request(
+            state="done",
+            date_from="2026-01-01 00:00:00",
+            date_to="2026-01-10 23:59:59",
         )
-        self._create_request(
+        self._set_write_date(last_done, fields.Datetime.now() - timedelta(days=2))
+        return self._create_request(
             state="error",
-            error_message="SAT: duplicate request limit reached (5002).",
-            date_from="2026-06-01 00:00:00",
-            date_to="2026-06-15 23:59:59",
+            date_from="2026-01-11 00:00:00",
+            date_to="2026-01-31 23:59:59",
+            **vals,
         )
+
+    def test_ensure_scheduled_reopens_failed_range_next_day(self):
+        Request = self.env["l10n_mx_sat.download.request"]
+        failed = self._setup_failed_next_range(
+            retry_count=6, error_message="Failed to resolve 'sat.gob.mx'"
+        )
+        # Same day: the failed range waits.
         Request._ensure_scheduled_requests(self.company)
-        drafts = Request.search(
-            [
-                ("company_id", "=", self.company.id),
-                ("state", "=", "draft"),
-                ("document_kind", "=", "cfdi"),
-                ("direction", "=", "received"),
-            ]
+        self.assertEqual(failed.state, "error")
+        # A day later the same request is retried.
+        self._set_write_date(failed, fields.Datetime.now() - timedelta(hours=21))
+        Request._ensure_scheduled_requests(self.company)
+        self.assertEqual(failed.state, "draft")
+        self.assertEqual(failed.retry_count, 0)
+        self.assertFalse(failed.next_process_at)
+        self.assertEqual(
+            Request.search_count([("company_id", "=", self.company.id)]), 2
         )
-        self.assertFalse(drafts)
+
+    def test_ensure_scheduled_shifts_range_after_5002(self):
+        Request = self.env["l10n_mx_sat.download.request"]
+        rejected = self._setup_failed_next_range(
+            error_message="SAT: duplicate request (5002)."
+        )
+        self._set_write_date(rejected, fields.Datetime.now() - timedelta(days=2))
+        Request._ensure_scheduled_requests(self.company)
+        shifted = Request.search(
+            [("company_id", "=", self.company.id), ("state", "=", "draft")]
+        )
+        self.assertEqual(len(shifted), 1)
+        self.assertEqual(shifted.date_from, datetime(2026, 1, 10, 23, 59, 59))
+        self.assertEqual(shifted.date_to, datetime(2026, 1, 31, 23, 59, 59))
+        Request._ensure_scheduled_requests(self.company)
+        # The shifted range is not moved again when the SAT also rejects it.
+        shifted.write({"state": "error", "error_message": rejected.error_message})
+        self._set_write_date(shifted, fields.Datetime.now() - timedelta(days=2))
+        Request._ensure_scheduled_requests(self.company)
+        self.assertEqual(
+            Request.search_count([("company_id", "=", self.company.id)]), 3
+        )
+        self.assertEqual(rejected.state, "error")
+        self.assertEqual(shifted.state, "error")
 
     def test_create_next_request_returns_empty_when_caught_up(self):
         Request = self.env["l10n_mx_sat.download.request"]
@@ -1660,10 +1767,11 @@ class TestDownloadRequest(TransactionCase):
         Request = self.env["l10n_mx_sat.download.request"]
         fake_done = MagicMock()
         fake_done.date_to = datetime(2026, 1, 15, 23, 59, 59)
+        collision = self._create_request()
         with patch.object(
             type(Request),
             "search",
-            side_effect=[fake_done, Request.browse([1])],
+            side_effect=[fake_done, collision],
         ):
             nxt = Request._create_next_request(self.company, "cfdi", "received", "xml")
         self.assertFalse(nxt)

@@ -21,6 +21,19 @@ stop a request: the cron retries the same request up to 5 times, waiting
 form shows the number of automatic retries and the time of the next
 attempt. **Retry** on a request in error starts the count again.
 
+A flow does not stop on a request in error. The daily run requests the
+range that follows the last completed request; when that range is in
+error (for example after the automatic retries, or on the daily limit
+5011), the same request is retried once its last update is 20 hours
+old.
+
+When the SAT answers 5002 (duplicate request), the request reuses the
+SAT request ID of another request with the same parameters that is not
+completed, if there is one. Otherwise it stays in error, and the daily
+run requests that range starting one second earlier, which the SAT
+takes as new parameters. The one second overlap is harmless: documents
+are matched by UUID.
+
 Downstream modules
 ------------------
 
