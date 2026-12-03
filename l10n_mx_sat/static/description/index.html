@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
-<title>Mexico - SAT Connection</title>
+<title>README.rst</title>
 <style type="text/css">
 
 /*
@@ -481,6 +481,31 @@ download requests for each enabled company and for each enabled flow.</p>
 filters for company, SAT status, direction, and document type.</p>
 <p>Open <strong>SAT &gt; Download Requests</strong> to monitor request states, packages,
 and errors.</p>
+</div>
+<div class="section" id="automatic-retries">
+<h3>Automatic retries</h3>
+<p>Network errors and the SAT answer 404 (“Error no controlado”) do not
+stop a request: the cron retries the same request up to 5 times, waiting
+15, 30, 60, 120 and 240 minutes, and then sets it in error. The request
+form shows the number of automatic retries and the time of the next
+attempt. <strong>Retry</strong> on a request in error starts the count again.</p>
+<p>A flow does not stop on a request in error. The daily run requests the
+range that follows the last completed request; when that range is in
+error (for example after the automatic retries, or on the daily limit
+5011), the same request is retried once its last update is 20 hours old.</p>
+<p>When the SAT answers 5002 (duplicate request), the request reuses the
+SAT request ID of another request with the same parameters that is not
+completed, if there is one. Otherwise it stays in error, and the daily
+run requests that range starting one second earlier, which the SAT takes
+as new parameters. The one second overlap is harmless: documents are
+matched by UUID.</p>
+<p>Older versions could leave many identical requests in error. To delete
+them, keeping the most recent one and those with SAT data, run from
+<tt class="docutils literal"><span class="pre">odoo-bin</span> shell</tt>:</p>
+<pre class="code python literal-block">
+<span class="n">env</span><span class="p">[</span><span class="s2">&quot;l10n_mx_sat.download.request&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">_cleanup_duplicate_error_requests</span><span class="p">()</span><span class="w">
+</span><span class="n">env</span><span class="o">.</span><span class="n">cr</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+</pre>
 </div>
 <div class="section" id="downstream-modules">
 <h3>Downstream modules</h3>

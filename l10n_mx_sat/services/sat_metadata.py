@@ -39,15 +39,21 @@ def build_request_fingerprint(
     date_from,
     date_to,
 ):
-    """Build a stable fingerprint to avoid duplicate SAT requests (code 5002)."""
+    """Build a stable fingerprint to avoid duplicate SAT requests (code 5002).
+
+    Microseconds are ignored: the SAT receives dates to the second, and a
+    datetime that carries them (the middle of a 5003 split, a value read
+    back from the cache or the database, a range stored by an earlier
+    version) must get the same fingerprint as the range recalculated later.
+    """
     payload = "|".join(
         [
             str(company_id),
             document_kind or "",
             direction or "",
             request_type or "",
-            date_from.isoformat() if date_from else "",
-            date_to.isoformat() if date_to else "",
+            date_from.replace(microsecond=0).isoformat() if date_from else "",
+            date_to.replace(microsecond=0).isoformat() if date_to else "",
         ]
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()

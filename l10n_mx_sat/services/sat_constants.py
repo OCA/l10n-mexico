@@ -12,7 +12,9 @@ SAT_CODE_NO_INFO = "5004"
 SAT_CODE_MAX_ELEMENTS = "5003"
 SAT_CODE_DUPLICATE_LIFETIME = "5002"
 SAT_CODE_DAILY_LIMIT = "5011"
-SAT_REJECT_CODES = frozenset({"5001", "5002", "5005", "404"})
+# "Error no controlado": the SAT documents it as "retry the request".
+SAT_CODE_UNHANDLED_ERROR = "404"
+SAT_REJECT_CODES = frozenset({"5001", "5002", "5005"})
 
 # SAT DescargaMasiva - package-level error codes (V1.5)
 SAT_DOWNLOAD_EXPIRED = "5007"
