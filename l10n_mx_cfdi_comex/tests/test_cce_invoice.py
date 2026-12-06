@@ -7,6 +7,9 @@ from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests.common import tagged
 
+from odoo.addons.l10n_mx_cfdi_account.models.account_move import (
+    AccountMove as CfdiAccountMove,
+)
 from odoo.addons.l10n_mx_cfdi_comex.services import cce_builder
 
 from .common import CFDIComexTestCommon
@@ -207,6 +210,22 @@ class TestCceInvoice(CFDIComexTestCommon):
         self.assertEqual(exportacion, "01")
         self.assertIsNone(complemento)
         self.assertEqual(invoice.l10n_mx_cfdi_cce_total_usd, 0.0)
+
+    def test_cce_keeps_the_complements_of_other_modules(self):
+        invoice = self._create_cce_invoice()
+        other = {"Other": "complement"}
+        with patch.object(
+            CfdiAccountMove,
+            "_l10n_mx_cfdi_invoice_exportacion_complemento",
+            return_value=("01", other),
+        ):
+            exportacion, complemento = (
+                invoice._l10n_mx_cfdi_invoice_exportacion_complemento()
+            )
+        self.assertEqual(exportacion, "02")
+        self.assertEqual(len(complemento), 2)
+        self.assertEqual(complemento[0], other)
+        self.assertTrue(self._extract_cce({"Complemento": complemento[1]}))
 
     def test_cce_validation_issuer_and_receptor_address(self):
         invoice = self._create_cce_invoice()
