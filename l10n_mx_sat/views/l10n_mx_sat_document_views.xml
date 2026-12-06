@@ -42,6 +42,12 @@
                         class="btn-primary"
                         invisible="not has_xml"
                     />
+                    <button
+                        name="action_refresh_sat_status"
+                        type="object"
+                        string="Refresh SAT status"
+                        invisible="document_kind != 'cfdi'"
+                    />
                 </header>
                 <sheet>
                     <group>

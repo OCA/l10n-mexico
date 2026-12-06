@@ -5,13 +5,15 @@ import importlib.util
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import requests
 from lxml import etree
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools import mute_logger
 
+from odoo.addons.l10n_mx_sat.services.sat_client import ResponseError
 from odoo.addons.l10n_mx_sat.services.sat_helpers import SAFE_XML_PARSER
 
 _PATCH_GET_CLIENT = (
@@ -347,6 +349,63 @@ class TestSatDocument(TransactionCase):
         self.Document._update_status_from_validate(doc, {"estado": "En Proceso"})
         self.assertEqual(doc.sat_status, "in_progress")
         self.Document._update_status_from_validate(doc, {"estado": "Vigente"})
+        self.assertEqual(doc.sat_status, "valid")
+
+    @patch("odoo.addons.l10n_mx_sat.services.sat_client.SAT")
+    def test_action_refresh_sat_status(self, mock_sat_cls):
+        doc = self.Document._sat_create(
+            [
+                {
+                    "company_id": self.company.id,
+                    "uuid": "REFRESH-STATUS-UUID",
+                    "document_kind": "cfdi",
+                    "direction": "received",
+                    "issuer_rfc": "EKU9003173C9",
+                    "receiver_rfc": "XAXX010101000",
+                    "total": 116.0,
+                    "sat_status": "valid",
+                }
+            ]
+        )
+
+        def consulta(estado, codigo):
+            return etree.fromstring(
+                "<Envelope><Body><ConsultaResponse><ConsultaResult>"
+                f"<CodigoEstatus>{codigo}</CodigoEstatus><Estado>{estado}</Estado>"
+                "</ConsultaResult></ConsultaResponse></Body></Envelope>"
+            )
+
+        request = mock_sat_cls.return_value._request
+        request.return_value = consulta("Cancelado", "S - Comprobante obtenido")
+        doc.action_refresh_sat_status()
+        self.assertEqual(doc.sat_status, "cancelled")
+        # The public service needs no FIEL: no signer is given to satcfdi
+        mock_sat_cls.assert_called_with()
+        self.assertIn(
+            "re=EKU9003173C9&rr=XAXX010101000&tt=116.000000&id=REFRESH-STATUS-UUID",
+            request.call_args.kwargs["data"],
+        )
+        request.return_value = consulta("No Encontrado", "N - 602")
+        with self.assertRaisesRegex(UserError, "N - 602"):
+            doc.action_refresh_sat_status()
+        self.assertEqual(doc.sat_status, "cancelled")
+        for error in (requests.ConnectionError("down"), ResponseError("500")):
+            request.side_effect = error
+            with self.assertRaisesRegex(UserError, "could not be reached"):
+                doc.action_refresh_sat_status()
+        # A SAT user (read-only access to the documents) can use the button
+        request.side_effect = None
+        request.return_value = consulta("Vigente", "S - Comprobante obtenido")
+        user = self.env["res.users"].create(
+            {
+                "name": "SAT user",
+                "login": "sat_refresh_user",
+                "company_id": self.company.id,
+                "company_ids": [(6, 0, self.company.ids)],
+                "group_ids": [(6, 0, self.env.ref("l10n_mx_sat.group_sat_user").ids)],
+            }
+        )
+        doc.with_user(user).action_refresh_sat_status()
         self.assertEqual(doc.sat_status, "valid")
 
     def test_unlink_manual_blocked(self):
