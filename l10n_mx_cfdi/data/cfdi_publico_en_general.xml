@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="l10n_mx_cfdi_res_partner_publico_en_general" model="res.partner">
         <field name="name">PUBLICO EN GENERAL</field>

@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="view_l10n_mx_cfdi_document_search" model="ir.ui.view">
         <field name="name">CFDI Search View</field>

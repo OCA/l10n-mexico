@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <template id="report_payment_receipt_document_cfdi">
         <t t-call="web.external_layout">
@@ -10,8 +11,8 @@
                 </h3>
                 <div id="informations" class="row mt-2 mb-4 mx-1">
                     <div
-                        class="col-auto col-3 mw-100 m-0 p-0"
                         t-if="o.date"
+                        class="col-auto col-3 mw-100 m-0 p-0"
                         name="invoice_date"
                     >
                         <t t-if="o.move_id.move_type == 'out_invoice'">
@@ -39,8 +40,8 @@
                         </p>
                     </div>
                     <div
-                        class="col-auto col-2 mw-100 p-0"
                         t-if="o.payment_form_id"
+                        class="col-auto col-2 mw-100 p-0"
                         name="cfdi_payment_form"
                     >
                         <strong>Forma de Pago:</strong>
@@ -48,7 +49,7 @@
                     </div>
                 </div>
 
-                <table class="table table-sm" t-if="cfdi">
+                <table t-if="cfdi" class="table table-sm">
                     <thead>
                         <th>Folio</th>
                         <th>UUID</th>

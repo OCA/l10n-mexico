@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <template
         id="external_layout_standard"
@@ -12,7 +13,7 @@
             >
                 <div class="d-flex justify-content-between" />
                 <div class="o_clean_header">
-                    <div class="row px-3" t-if="cfdi">
+                    <div t-if="cfdi" class="row px-3">
                         <div class="col-8 m-0 p-1">
                             <b class="text-uppercase " t-field="cfdi.type" />
                         </div>
@@ -26,8 +27,8 @@
                         <div class="col-3">
                             <img
                                 t-if="cfdi and cfdi.issuer_id.logo_url"
-                                t-att-src="cfdi.issuer_id.logo_url"
                                 class="img-fluid w-100"
+                                t-att-src="cfdi.issuer_id.logo_url"
                                 style="max-height: 180px !important;"
                             />
                             <img
@@ -50,9 +51,9 @@
                                 </strong>
                                 <li t-if="forced_vat or company.vat">
                                     <t
-                                    t-esc="company.country_id.vat_label or 'Tax ID'"
+                                    t-out="company.country_id.vat_label or 'Tax ID'"
                                 />:
-                                    <span t-if="forced_vat" t-esc="forced_vat" />
+                                    <span t-if="forced_vat" t-out="forced_vat" />
                                     <span t-else="" t-field="company.vat" />
                                 </li>
                                 <li t-if="company.phone">Tel:
@@ -67,7 +68,7 @@
                             </ul>
                         </div>
 
-                        <div class="row" style="font-size: 12px;" t-if="cfdi">
+                        <div t-if="cfdi" class="row" style="font-size: 12px;">
                             <div class="m-0 p-1" style="width: 50%;">
                                 <t t-call="l10n_mx_cfdi.cfdi_issuer_data" t-if="cfdi" />
                                 <t
@@ -112,7 +113,7 @@
                 position="replace"
             >
                 <div class="o_clean_header">
-                    <div class="row px-3" t-if="cfdi">
+                    <div t-if="cfdi" class="row px-3">
                         <div class="col-8 m-0 p-1">
                             <b class="text-uppercase " t-field="cfdi.type" />
                         </div>
@@ -126,8 +127,8 @@
                         <div class="col-3">
                             <img
                                 t-if="cfdi and cfdi.issuer_id.logo_url"
-                                t-att-src="cfdi.issuer_id.logo_url"
                                 class="img-fluid w-100"
+                                t-att-src="cfdi.issuer_id.logo_url"
                                 style="max-height: 180px !important;"
                             />
                             <img
@@ -150,9 +151,9 @@
                                 </strong>
                                 <li t-if="forced_vat or company.vat">
                                     <t
-                                    t-esc="company.country_id.vat_label or 'Tax ID'"
+                                    t-out="company.country_id.vat_label or 'Tax ID'"
                                 />:
-                                    <span t-if="forced_vat" t-esc="forced_vat" />
+                                    <span t-if="forced_vat" t-out="forced_vat" />
                                     <span t-else="" t-field="company.vat" />
                                 </li>
                                 <li t-if="company.phone">Tel:
@@ -167,7 +168,7 @@
                             </ul>
                         </div>
 
-                        <div class="row" style="font-size: 12px;" t-if="cfdi">
+                        <div t-if="cfdi" class="row" style="font-size: 12px;">
                             <div class="m-0 p-1" style="width: 50%;">
                                 <t t-call="l10n_mx_cfdi.cfdi_issuer_data" t-if="cfdi" />
                                 <t
@@ -212,7 +213,7 @@
                 position="replace"
             >
                 <div class="o_clean_header">
-                    <div class="row px-3" t-if="cfdi">
+                    <div t-if="cfdi" class="row px-3">
                         <div class="col-8 m-0 p-1">
                             <b class="text-uppercase " t-field="cfdi.type" />
                         </div>
@@ -226,8 +227,8 @@
                         <div class="col-3">
                             <img
                                 t-if="cfdi and cfdi.issuer_id.logo_url"
-                                t-att-src="cfdi.issuer_id.logo_url"
                                 class="img-fluid w-100"
+                                t-att-src="cfdi.issuer_id.logo_url"
                                 style="max-height: 180px !important;"
                             />
                             <img
@@ -250,9 +251,9 @@
                                 </strong>
                                 <li t-if="forced_vat or company.vat">
                                     <t
-                                    t-esc="company.country_id.vat_label or 'Tax ID'"
+                                    t-out="company.country_id.vat_label or 'Tax ID'"
                                 />:
-                                    <span t-if="forced_vat" t-esc="forced_vat" />
+                                    <span t-if="forced_vat" t-out="forced_vat" />
                                     <span t-else="" t-field="company.vat" />
                                 </li>
                                 <li t-if="company.phone">Tel:
@@ -267,7 +268,7 @@
                             </ul>
                         </div>
 
-                        <div class="row" style="font-size: 12px;" t-if="cfdi">
+                        <div t-if="cfdi" class="row" style="font-size: 12px;">
                             <div class="m-0 p-1" style="width: 50%;">
                                 <t t-call="l10n_mx_cfdi.cfdi_issuer_data" t-if="cfdi" />
                                 <t
@@ -311,7 +312,7 @@
                 position="replace"
             >
                 <div class="o_clean_header">
-                    <div class="row px-3" t-if="cfdi">
+                    <div t-if="cfdi" class="row px-3">
                         <div class="col-8 m-0 p-1">
                             <b class="text-uppercase " t-field="cfdi.type" />
                         </div>
@@ -325,8 +326,8 @@
                         <div class="col-3">
                             <img
                                 t-if="cfdi and cfdi.issuer_id.logo_url"
-                                t-att-src="cfdi.issuer_id.logo_url"
                                 class="img-fluid w-100"
+                                t-att-src="cfdi.issuer_id.logo_url"
                                 style="max-height: 180px !important;"
                             />
                             <img
@@ -349,9 +350,9 @@
                                 </strong>
                                 <li t-if="forced_vat or company.vat">
                                     <t
-                                    t-esc="company.country_id.vat_label or 'Tax ID'"
+                                    t-out="company.country_id.vat_label or 'Tax ID'"
                                 />:
-                                    <span t-if="forced_vat" t-esc="forced_vat" />
+                                    <span t-if="forced_vat" t-out="forced_vat" />
                                     <span t-else="" t-field="company.vat" />
                                 </li>
                                 <li t-if="company.phone">Tel:
@@ -366,7 +367,7 @@
                             </ul>
                         </div>
 
-                        <div class="row" style="font-size: 12px;" t-if="cfdi">
+                        <div t-if="cfdi" class="row" style="font-size: 12px;">
                             <div class="m-0 p-1" style="width: 50%;">
                                 <t t-call="l10n_mx_cfdi.cfdi_issuer_data" t-if="cfdi" />
                                 <t

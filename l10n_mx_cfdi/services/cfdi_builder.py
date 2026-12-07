@@ -13,7 +13,7 @@ _TASA_QUANT = Decimal("0.000001")
 
 def _dec(value) -> Decimal:
     if value is None:
-        return Decimal("0")
+        return Decimal(0)
     return Decimal(str(value))
 
 

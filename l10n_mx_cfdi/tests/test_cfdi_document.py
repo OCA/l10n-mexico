@@ -318,13 +318,15 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
             tracking_id="tracking-123",
             xml_file=base64.b64encode(b"xml"),
         )
-        with patch.object(
-            type(self.service),
-            "cancel_cfdi",
-            return_value={"Status": "unknown", "Message": "Rejected by SAT"},
+        with (
+            patch.object(
+                type(self.service),
+                "cancel_cfdi",
+                return_value={"Status": "unknown", "Message": "Rejected by SAT"},
+            ),
+            self.assertRaises(UserError),
         ):
-            with self.assertRaises(UserError):
-                document.cancel(reason="01")
+            document.cancel(reason="01")
 
     def test_action_cancel(self):
         document = self._create_document()

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo noupdate="1">
     <record id="demo_cfdi_series_ingreso" model="l10n_mx_cfdi.series">
         <field name="name">Demo Income Series</field>

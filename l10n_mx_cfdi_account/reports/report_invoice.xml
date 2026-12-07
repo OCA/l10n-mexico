@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!-- Override document structure -->
     <template
@@ -27,8 +28,8 @@
                 <div t-if="o.partner_id.vat" class="mt16">
                     <t
                     t-if="o.company_id.account_fiscal_country_id.vat_label"
-                    t-esc="o.company_id.account_fiscal_country_id.vat_label"
                     id="inv_tax_id_label"
+                    t-out="o.company_id.account_fiscal_country_id.vat_label"
                 />
                     <t t-else="">RFC</t>:
                     <span t-field="o.partner_id.vat" />

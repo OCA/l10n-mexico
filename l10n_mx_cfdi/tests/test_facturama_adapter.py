@@ -673,8 +673,8 @@ class TestFacturamaAdapter(TransactionCase):
         self.assertIsNone(facturama_adapter._normalize_payment_form(None))
         self.assertIsNone(facturama_adapter._normalize_payment_form(False))
         self.assertIsNone(facturama_adapter._normalize_payment_form("false"))
-        self.assertEqual(facturama_adapter._as_decimal(None), Decimal("0"))
-        self.assertEqual(facturama_adapter._as_decimal(False), Decimal("0"))
+        self.assertEqual(facturama_adapter._as_decimal(None), Decimal(0))
+        self.assertEqual(facturama_adapter._as_decimal(False), Decimal(0))
         self.assertEqual(facturama_adapter._as_decimal("12.5"), Decimal("12.5"))
 
     def test_enrich_payment_skips_non_dicts_and_zero_equivalence(self):

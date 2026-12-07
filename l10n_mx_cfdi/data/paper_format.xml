@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="base.paperformat_euro" model="report.paperformat">
         <field name="margin_top">60</field>

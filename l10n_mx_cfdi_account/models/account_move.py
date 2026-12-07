@@ -608,7 +608,7 @@ class AccountMove(models.Model):
         document date is more than two days in the past we use "now" in the
         user timezone instead of keeping the stale calendar day.
         """
-        fixed_tz_recordset = self.with_context(**{"tz": self.env.user.tz})
+        fixed_tz_recordset = self.with_context(tz=self.env.user.tz)
         now_utc = fields.Datetime.now()
         now_utc_tz = fields.Datetime.context_timestamp(fixed_tz_recordset, now_utc)
 

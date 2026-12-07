@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="action_l10n_mx_cfdi_service_form" model="ir.ui.view">
         <field name="name">CFDI Service Settings</field>
