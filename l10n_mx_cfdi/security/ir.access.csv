@@ -1,0 +1,14 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_mx_cfdi_cfdi_service,access_l10n_mx_cfdi_cfdi_service,l10n_mx_cfdi.cfdi_service,base.group_user,r,
+manage_l10n_mx_cfdi_cfdi_service,manage_l10n_mx_cfdi_cfdi_service,l10n_mx_cfdi.cfdi_service,base.group_system,crud,
+access_l10n_mx_cfdi_issuer,access_l10n_mx_cfdi_issuer,l10n_mx_cfdi.issuer,base.group_user,r,
+manage_l10n_mx_cfdi_issuer,manage_l10n_mx_cfdi_issuer,l10n_mx_cfdi.issuer,base.group_system,crud,
+access_l10n_mx_cfdi_document,access_l10n_mx_cfdi_document,l10n_mx_cfdi.document,base.group_user,crud,
+access_l10n_mx_cfdi_document_relation,access_l10n_mx_cfdi_document_relation,l10n_mx_cfdi.document_relation,base.group_user,crud,
+access_l10n_mx_cfdi_series,access_l10n_mx_cfdi_series,l10n_mx_cfdi.series,base.group_user,r,
+manage_l10n_mx_cfdi_series,manage_l10n_mx_cfdi_series,l10n_mx_cfdi.series,base.group_system,crud,
+access_l10n_mx_cfdi_cfdi_service_topup,access_l10n_mx_cfdi_cfdi_service_topup,l10n_mx_cfdi.cfdi_service.topup,base.group_user,r,
+manage_l10n_mx_cfdi_cfdi_service_topup,manage_l10n_mx_cfdi_cfdi_service_topup,l10n_mx_cfdi.cfdi_service.topup,base.group_system,crud,
+document_cfdi_company_access,Document CFDI multi-company,l10n_mx_cfdi.document,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+issuer_cfdi_company_access,Issuer CFDI multi-company,l10n_mx_cfdi.issuer,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+service_cfdi_company_access,CFDI Service multi-company,l10n_mx_cfdi.cfdi_service,,crud,"['|', ('company_ids', '=', False), ('company_ids', 'in', company_ids)]"

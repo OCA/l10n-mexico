@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Odoo 20: los layouts externos se rehicieron (ya no existen bold, striped ni
+         boxed). El bloque CFDI va en el cuerpo común y la nota en el pie común,
+         así sirve con cualquier layout. -->
+    <template id="external_layout_body_cfdi" inherit_id="web.external_layout_body">
+        <xpath expr="//t[@t-out='0']" position="before">
+            <div t-if="cfdi" class="o_cfdi_header mb-3">
+                <div class="row px-3">
+                    <div class="col-8 m-0 p-1">
+                        <b class="text-uppercase" t-field="cfdi.type" />
+                    </div>
+                    <div class="col-4 text-end m-0 p-1">
+                        <b>Folio:</b>
+                        <span t-out="cfdi.name" />
+                    </div>
+                </div>
+                <div class="row" style="font-size: 12px;">
+                    <div class="m-0 p-1" style="width: 50%;">
+                        <t t-call="l10n_mx_cfdi.cfdi_issuer_data" />
+                    </div>
+                    <div class="m-0 p-1" style="width: 50%;">
+                        <t t-call="l10n_mx_cfdi.cfdi_receiver_data" />
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template
+        id="external_layout_footer_cfdi"
+        inherit_id="web.external_layout_footer_content"
+    >
+        <xpath expr="//div[@t-field='company.report_footer']" position="after">
+            <span
+                t-if="cfdi"
+            >Este documento es una representación impresa de un CFDI</span>
+        </xpath>
+    </template>
+</odoo>
