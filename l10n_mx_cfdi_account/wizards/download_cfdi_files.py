@@ -1,4 +1,3 @@
-import base64
 import io
 import zipfile
 
@@ -49,12 +48,8 @@ class DownloadCFDIFilesWizard(models.TransientModel):
             if cfdi_doc:
                 cfdi_doc.download_files_if_needed()
 
-                zip_archive.writestr(
-                    cfdi_doc.pdf_filename, base64.b64decode(cfdi_doc.pdf_file)
-                )
-                zip_archive.writestr(
-                    cfdi_doc.xml_filename, base64.b64decode(cfdi_doc.xml_file)
-                )
+                zip_archive.writestr(cfdi_doc.pdf_filename, cfdi_doc.pdf_file.content)
+                zip_archive.writestr(cfdi_doc.xml_filename, cfdi_doc.xml_file.content)
 
         zip_archive.close()
 
@@ -64,7 +59,7 @@ class DownloadCFDIFilesWizard(models.TransientModel):
         self.zip_file = self.env["ir.attachment"].create(
             {
                 "name": "cfdis.zip",
-                "datas": base64.b64encode(bytes_of_zipfile),
+                "raw": bytes_of_zipfile,
                 "type": "binary",
             }
         )

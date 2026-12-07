@@ -733,13 +733,13 @@ class TestFacturamaAdapter(TransactionCase):
         aware = datetime(2026, 8, 10, 12, 0, 0, tzinfo=timezone.utc)
         self.assertEqual(
             facturama_adapter._parse_payload_date(aware),
-            datetime(2026, 8, 10, 12, 0, 0),
+            datetime(2026, 8, 10, 12, 0, 0),  # noqa: DTZ001 - CFDI dates are naive local time
         )
         self.assertIsNone(facturama_adapter._parse_payload_date(None))
         self.assertIsNone(facturama_adapter._parse_payload_date("not-a-date"))
         self.assertEqual(
             facturama_adapter._parse_payload_date("2026-08-10"),
-            datetime(2026, 8, 10, 0, 0, 0),
+            datetime(2026, 8, 10, 0, 0, 0),  # noqa: DTZ001 - CFDI dates are naive local time
         )
         with patch(
             "zoneinfo.ZoneInfo",

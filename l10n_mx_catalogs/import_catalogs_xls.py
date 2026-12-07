@@ -179,7 +179,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if not args.catalog_path:
-        raise Exception("No catalog file path provided")
+        raise ValueError("No catalog file path provided")
 
     # Import SAT Catalogs
     update_sat_catalogs(args.catalog_path)

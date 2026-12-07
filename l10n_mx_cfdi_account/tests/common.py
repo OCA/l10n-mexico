@@ -8,7 +8,7 @@ from odoo.addons.l10n_mx_cfdi.tests.common import ACTIVE_CFDI_RESPONSE, CFDITest
 SAMPLE_CFDI_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"
     TipoDeComprobante="I" FormaPago="03" MetodoPago="PUE" Serie="INV" Folio="1">
-  <cfdi:Emisor Rfc="RFC123456" Nombre="Issuer"/>
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="Issuer"/>
   <cfdi:Receptor Rfc="XAXX010101010" Nombre="Customer" UsoCFDI="G03"/>
   <cfdi:Complemento>
     <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital"

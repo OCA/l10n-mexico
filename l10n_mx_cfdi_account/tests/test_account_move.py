@@ -61,7 +61,7 @@ class TestAccountMove(CFDIAccountTestCommon):
                 "res_model": "account.move",
                 "res_id": invoice.id,
                 "mimetype": "application/xml",
-                "datas": base64.b64encode(b"<cfdi:Comprobante></cfdi:Comprobante>"),
+                "raw": b"<cfdi:Comprobante></cfdi:Comprobante>",
             }
         )
         invoice._compute_cfdi_data_in_attachments()
@@ -159,9 +159,11 @@ class TestAccountMove(CFDIAccountTestCommon):
                     invoice._l10n_mx_cfdi_currency_data(),
                     ("EUR", Decimal("18.500000")),
                 )
-            with patch.object(type(eur), "_get_conversion_rate", return_value=0.0):
-                with self.assertRaises(UserError):
-                    invoice._l10n_mx_cfdi_currency_data()
+            with (
+                patch.object(type(eur), "_get_conversion_rate", return_value=0.0),
+                self.assertRaises(UserError),
+            ):
+                invoice._l10n_mx_cfdi_currency_data()
 
     def test_invoice_cfdi_tipo_cambio_is_mxn_for_non_mxn_company(self):
         """TipoCambio is always MXN per unit, whatever the company currency."""
@@ -343,7 +345,7 @@ class TestAccountMove(CFDIAccountTestCommon):
             patch.object(
                 type(self.service),
                 "get_cfdi_pdf",
-                return_value={"Content": base64.b64encode(b"%PDF-1.4")},
+                return_value={"Content": base64.b64encode(b"%PDF-1.4").decode()},
             ),
             patch.object(
                 type(self.service),
@@ -455,7 +457,7 @@ class TestAccountMove(CFDIAccountTestCommon):
                 "res_model": "account.move",
                 "res_id": invoice.id,
                 "mimetype": "application/xml",
-                "datas": base64.b64encode(SAMPLE_CFDI_XML),
+                "raw": SAMPLE_CFDI_XML,
             }
         )
         invoice.action_load_from_attachment()
@@ -467,10 +469,10 @@ class TestAccountMove(CFDIAccountTestCommon):
         partner = self.env["res.partner"].create(
             {
                 "name": "New Issuer Partner",
-                "vat": "NEWISSUER1",
+                "vat": "IIA040805DZ4",
             }
         )
-        xml = SAMPLE_CFDI_XML.replace(b"RFC123456", partner.vat.encode())
+        xml = SAMPLE_CFDI_XML.replace(b"EKU9003173C9", partner.vat.encode())
         document = invoice._parse_cfdi_xml(xml)
         self.assertTrue(document.issuer_id)
         self.assertEqual(document.issuer_id.partner_id, partner)
@@ -484,7 +486,7 @@ class TestAccountMove(CFDIAccountTestCommon):
 
     def test_resolve_issuer_from_xml_missing_partner(self):
         invoice = self._create_cfdi_invoice()
-        xml = SAMPLE_CFDI_XML.replace(b"RFC123456", b"MISSINGRFC2")
+        xml = SAMPLE_CFDI_XML.replace(b"EKU9003173C9", b"MISSINGRFC2")
         root = etree.fromstring(xml)
         with self.assertRaises(UserError):
             invoice._resolve_issuer_from_xml(root.nsmap, root)
@@ -558,7 +560,7 @@ class TestAccountMove(CFDIAccountTestCommon):
                 "res_model": "account.move",
                 "res_id": invoice.id,
                 "mimetype": "application/xml",
-                "datas": base64.b64encode(b"<root></root>"),
+                "raw": b"<root></root>",
             }
         )
         invoice._compute_cfdi_data_in_attachments()

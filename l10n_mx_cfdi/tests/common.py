@@ -57,12 +57,12 @@ class CFDITestMixin:
         return cls.env["l10n_mx_cfdi.issuer"].create(
             {
                 "name": "Test Issuer",
-                "vat": "RFC123456",
+                "vat": "EKU9003173C9",
                 "fiscal_name": "Issuer SA de CV",
                 "logo_url": "https://example.com/logo.png",
                 "tax_regime": cls.env.ref("l10n_mx_catalogs.c_regimen_fiscal_616").id,
-                "certificate_file": b64encode(b"certificate"),
-                "key_file": b64encode(b"key"),
+                "certificate_file": b64encode(b"certificate").decode(),
+                "key_file": b64encode(b"key").decode(),
                 "key_password": "password",
                 "service_id": service.id,
             }

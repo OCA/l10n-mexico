@@ -82,7 +82,7 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
                 "folio": "1",
             }
         )
-        report_type, report, resource_ids = document._resolve_report()
+        report_type, _report, resource_ids = document._resolve_report()
         self.assertEqual(report_type, "account.action_report_payment_receipt")
         self.assertEqual(resource_ids, [payment.id])
 
@@ -154,8 +154,8 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
         self.assertEqual(render.call_args.args[1], [invoice.id])
         get_xml.assert_called_once_with("tracking-report")
         self.assertTrue(document.files_in_cache)
-        self.assertEqual(document.pdf_file, base64.b64encode(b"%PDF-1.4 report"))
-        self.assertEqual(document.xml_file, base64.b64encode(b"<cfdi/>"))
+        self.assertEqual(document.pdf_file.content, b"%PDF-1.4 report")
+        self.assertEqual(document.xml_file.content, b"<cfdi/>")
 
     def test_publish_document_from_account_module(self):
         with patch.object(
@@ -183,7 +183,7 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
             patch.object(
                 type(self.service),
                 "get_cfdi_pdf",
-                return_value={"Content": base64.b64encode(b"%PDF-provider")},
+                return_value={"Content": base64.b64encode(b"%PDF-provider").decode()},
             ),
             patch.object(
                 type(self.service),
@@ -192,8 +192,8 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
             ),
         ):
             document._compute_download_files_if_needed()
-        self.assertEqual(document.pdf_file, base64.b64encode(b"%PDF-provider"))
-        self.assertEqual(document.xml_file, base64.b64encode(b"<cfdi/>"))
+        self.assertEqual(document.pdf_file.content, b"%PDF-provider")
+        self.assertEqual(document.xml_file.content, b"<cfdi/>")
 
     def test_download_files_survives_pac_errors(self):
         """Opening the document must not crash when the PAC rejects the file."""

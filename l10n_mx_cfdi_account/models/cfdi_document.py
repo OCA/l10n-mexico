@@ -1,9 +1,9 @@
-import base64
 import logging
 import re
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.binary import BinaryBytes
 
 _logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class Document(models.Model):
                     # in some scenarios, the report is not generated,
                     # so we need to check if the file is empty
                     if doc_data:
-                        entry.pdf_file = base64.b64encode(doc_data)
+                        entry.pdf_file = BinaryBytes(doc_data)
 
                 if not entry.pdf_file:
                     # fallback to the provider's PDF
@@ -72,7 +72,7 @@ class Document(models.Model):
                     if isinstance(content, str):
                         content = content.encode("utf-8")
                     if content:
-                        entry.xml_file = base64.b64encode(content)
+                        entry.xml_file = BinaryBytes(content)
                         entry.xml_filename = f"{entry.name}.xml"
                 except UserError:
                     _logger.debug(

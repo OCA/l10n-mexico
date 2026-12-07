@@ -82,7 +82,7 @@ class TestCFDIAddenda(CFDIAccountTestCommon):
             invoice.create_invoice_cfdi()
         document = invoice.cfdi_document_id
         self.assertTrue(document.xml_file)
-        xml = base64.b64decode(document.xml_file)
+        xml = document.xml_file.content
         self.assertIn(b"Addenda", xml)
         self.assertIn(b"AddendaTest", xml)
         self.assertIn(invoice.name.encode(), xml)
@@ -99,7 +99,7 @@ class TestCFDIAddenda(CFDIAccountTestCommon):
             lambda d: d.type == "E" and d.state == "published"
         )[:1]
         self.assertTrue(document)
-        xml = base64.b64decode(document.xml_file)
+        xml = document.xml_file.content
         self.assertIn(b"Addenda", xml)
         self.assertIn(b"AddendaTest", xml)
 
@@ -177,11 +177,11 @@ class TestCFDIAddenda(CFDIAccountTestCommon):
             related_invoice_id=invoice.id,
             receiver_id=invoice.receiver_id.id,
         )
-        document.xml_file = base64.b64encode(SAMPLE_CFDI_XML)
+        document.xml_file = base64.b64encode(SAMPLE_CFDI_XML).decode()
         original = document.xml_file
         invoice._l10n_mx_edi_cfdi_apply_partner_addenda(document)
         self.assertEqual(document.xml_file, original)
-        self.assertNotIn(b"Addenda", base64.b64decode(document.xml_file))
+        self.assertNotIn(b"Addenda", document.xml_file.content)
 
     def test_apply_partner_addenda_noop_without_xml_file(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
@@ -216,9 +216,9 @@ class TestCFDIAddenda(CFDIAccountTestCommon):
             related_invoice_id=invoice.id,
             receiver_id=parent.id,
         )
-        document.xml_file = base64.b64encode(SAMPLE_CFDI_XML)
+        document.xml_file = base64.b64encode(SAMPLE_CFDI_XML).decode()
         invoice._l10n_mx_edi_cfdi_apply_partner_addenda(document)
-        xml = base64.b64decode(document.xml_file)
+        xml = document.xml_file.content
         self.assertIn(b"Addenda", xml)
         self.assertIn(b"AddendaTest", xml)
 

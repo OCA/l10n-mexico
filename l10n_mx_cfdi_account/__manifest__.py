@@ -6,10 +6,10 @@
     "website": "https://github.com/OCA/l10n-mexico",
     "license": "LGPL-3",
     "category": "Accounting",
-    "version": "19.0.1.4.0",
+    "version": "20.0.1.4.0",
     "depends": ["l10n_mx_cfdi", "l10n_mx"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/account_move.xml",
         "views/account_payment_register.xml",
         "views/account_payment.xml",

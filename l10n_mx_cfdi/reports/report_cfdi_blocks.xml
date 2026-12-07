@@ -194,7 +194,7 @@
             <div class="col col-3 m-0 p-0" name="cfdi_qr">
                 <b>Versión: 4.0</b>
                 <img
-                    t-att-src="'data:image/png;base64,%s'% o.cfdi_document_id.verification_qr_code.decode('utf-8')"
+                    t-att-src="image_data_uri(o.cfdi_document_id.verification_qr_code)"
                     alt="Enlace de Verificación"
                     class="img-fluid mx-auto"
                 />

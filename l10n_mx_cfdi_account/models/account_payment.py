@@ -121,7 +121,7 @@ class AccountPayment(models.Model):
             }
             global_information = None
             if receiver.vat == "XAXX010101000":
-                currentDateTime = datetime.now()
+                currentDateTime = datetime.now()  # noqa: DTZ005 - CFDI dates are naive local time
                 global_information = {
                     "Periodicity": "01",
                     "Months": str(currentDateTime.month).rjust(2, "0"),
@@ -162,9 +162,9 @@ class AccountPayment(models.Model):
             if self.move_id:
                 self.move_id._l10n_mx_cfdi_post_document_attachments(payment_cfdi)
 
-        except Exception as e:
+        except Exception:
             payment_cfdi.unlink()
-            raise e
+            raise
 
     def prepare_payment_cfdi(self):
         self.ensure_one()
@@ -248,7 +248,7 @@ class AccountPayment(models.Model):
 
         payment_date = self.move_id._format_cfdi_date_str(self.date)
         if isinstance(payment_date, str):
-            payment_date = datetime.strptime(payment_date, "%Y-%m-%dT%H:%M:%S")
+            payment_date = datetime.strptime(payment_date, "%Y-%m-%dT%H:%M:%S")  # noqa: DTZ007 - CFDI dates are naive local time
 
         forma_pago = self._cfdi_payment_form_code()
         # Monto is recomputed by satcfdi Pagos as sum(ImpPagado/EquivalenciaDR);

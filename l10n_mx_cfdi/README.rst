@@ -21,13 +21,13 @@ Mexico - CFDI Generation
     :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html
     :alt: License: LGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fl10n--mexico-lightgray.png?logo=github
-    :target: https://github.com/OCA/l10n-mexico/tree/19.0/l10n_mx_cfdi
+    :target: https://github.com/OCA/l10n-mexico/tree/20.0/l10n_mx_cfdi
     :alt: OCA/l10n-mexico
 .. |badge4| image:: https://img.shields.io/badge/weblate-Translate%20me-F47D42.png
-    :target: https://translation.odoo-community.org/projects/l10n-mexico-19-0/l10n-mexico-19-0-l10n_mx_cfdi
+    :target: https://translation.odoo-community.org/projects/l10n-mexico-20-0/l10n-mexico-20-0-l10n_mx_cfdi
     :alt: Translate me on Weblate
 .. |badge5| image:: https://img.shields.io/badge/runboat-Try%20me-875A7B.png
-    :target: https://runboat.odoo-community.org/builds?repo=OCA/l10n-mexico&target_branch=19.0
+    :target: https://runboat.odoo-community.org/builds?repo=OCA/l10n-mexico&target_branch=20.0
     :alt: Try me on Runboat
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
@@ -295,13 +295,13 @@ and (when needed) configure series and company FIEL for Finkok cancel.
 - Prefer PACs that implement ``issue()`` when possible; otherwise the
   module signs locally with the issuer CSD and calls ``stamp()``.
 
-.. |Finkok| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/finkok.png
-.. |Diverza| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/diverza.svg
-.. |Prodigia| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/prodigia.png
-.. |Comercio Digital| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/comerciodigital.png
-.. |SW Sapien| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/swsapien.png
-.. |MYSuite| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/mysuite.png
-.. |Facturama| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/19.0/l10n_mx_cfdi/static/description/pac_logos/facturama.png
+.. |Finkok| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/finkok.png
+.. |Diverza| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/diverza.svg
+.. |Prodigia| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/prodigia.png
+.. |Comercio Digital| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/comerciodigital.png
+.. |SW Sapien| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/swsapien.png
+.. |MYSuite| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/mysuite.png
+.. |Facturama| image:: https://raw.githubusercontent.com/OCA/l10n-mexico/20.0/l10n_mx_cfdi/static/description/pac_logos/facturama.png
 
 Configuration
 =============
@@ -425,7 +425,7 @@ Bug Tracker
 Bugs are tracked on `GitHub Issues <https://github.com/OCA/l10n-mexico/issues>`_.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
-`feedback <https://github.com/OCA/l10n-mexico/issues/new?body=module:%20l10n_mx_cfdi%0Aversion:%2019.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
+`feedback <https://github.com/OCA/l10n-mexico/issues/new?body=module:%20l10n_mx_cfdi%0Aversion:%2020.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**>`_.
 
 Do not contact contributors directly about support or help with technical issues.
 
@@ -468,6 +468,6 @@ Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:
 
 |maintainer-max3903| 
 
-This module is part of the `OCA/l10n-mexico <https://github.com/OCA/l10n-mexico/tree/19.0/l10n_mx_cfdi>`_ project on GitHub.
+This module is part of the `OCA/l10n-mexico <https://github.com/OCA/l10n-mexico/tree/20.0/l10n_mx_cfdi>`_ project on GitHub.
 
 You are welcome to contribute. To learn how please visit https://odoo-community.org/page/Contribute.

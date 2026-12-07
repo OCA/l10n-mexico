@@ -4,11 +4,11 @@
     "author": "Auge TEC, Gray Matter Logic, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/l10n-mexico",
     "category": "Localization",
-    "version": "19.0.1.1.1",
+    "version": "20.0.1.1.1",
     "license": "LGPL-3",
     "depends": ["base"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/l10n_mx_catalogs.c_clave_unidad.csv",
         "data/l10n_mx_catalogs.c_clave_prod_serv.csv",
         "data/l10n_mx_catalogs.c_codigo_postal.csv",

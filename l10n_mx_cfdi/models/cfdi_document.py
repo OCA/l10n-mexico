@@ -1,4 +1,3 @@
-import base64
 import json
 import logging
 from io import BytesIO
@@ -8,6 +7,9 @@ from dateutil import parser
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.binary import BinaryBytes
+
+from ..services import cfdi_normalize
 
 _logger = logging.getLogger(__name__)
 
@@ -182,7 +184,27 @@ class Document(models.Model):
     @api.depends("cert_data_json")
     def _compute_load_json_data(self):
         for rec in self:
-            if rec.cert_data_json:
+            if not rec.cert_data_json:
+                # Odoo 20 requires every computed field to be assigned
+                rec.update(
+                    dict.fromkeys(
+                        (
+                            "issuing_datetime",
+                            "cert_number",
+                            "original_string",
+                            "cfdi_signature",
+                            "sat_signature",
+                            "sat_cert_number",
+                            "rfc_prov_certif",
+                            "signing_date",
+                            "tax_codes",
+                            "verification_url",
+                            "verification_qr_code",
+                        ),
+                        False,
+                    )
+                )
+            else:
                 data = json.loads(rec.cert_data_json)
                 rec.issuing_datetime = parser.parse(data["Date"])
                 rec.cert_number = data["CertNumber"]
@@ -244,7 +266,7 @@ class Document(models.Model):
         img = qr.make_image(fit=True)
         temp = BytesIO()
         img.save(temp, format="PNG")
-        qr_image = base64.b64encode(temp.getvalue())
+        qr_image = BinaryBytes(temp.getvalue())
         return qr_image
 
     ###
@@ -264,7 +286,7 @@ class Document(models.Model):
                     report = report.with_context(force_report_rendering=True)
                     doc_data, _doc_format = report._render_qweb_pdf(resource_ids)
                     if doc_data:
-                        entry.pdf_file = base64.b64encode(doc_data)
+                        entry.pdf_file = BinaryBytes(doc_data)
                 if not entry.pdf_file:
                     try:
                         res = entry.issuer_id.service_id.sudo().get_cfdi_pdf(
@@ -286,7 +308,7 @@ class Document(models.Model):
                     content = res["Content"]
                     if isinstance(content, str):
                         content = content.encode("utf-8")
-                    entry.xml_file = base64.b64encode(content)
+                    entry.xml_file = BinaryBytes(content)
                     entry.xml_filename = f"{entry.name}.xml"
                 except UserError:
                     _logger.debug(
@@ -348,7 +370,7 @@ class Document(models.Model):
                 )
             xml_bytes = None
             if self.xml_file:
-                xml_bytes = base64.b64decode(self.xml_file)
+                xml_bytes = cfdi_normalize.decode_binary_field(self.xml_file)
             if not xml_bytes:
                 raise UserError(
                     self.env._(
@@ -388,7 +410,7 @@ class Document(models.Model):
                     )
                 )
             if res.get("Acuse"):
-                self.cancellation_request_proof_file = base64.b64encode(res["Acuse"])
+                self.cancellation_request_proof_file = BinaryBytes(res["Acuse"])
                 self.cancellation_request_proof_filename = (
                     f"Acuse de cancelación {self.name}.xml"
                 )
@@ -529,10 +551,10 @@ class Document(models.Model):
                 xml = res["xml"]
                 if isinstance(xml, str):
                     xml = xml.encode("utf-8")
-                entry.xml_file = base64.b64encode(xml)
+                entry.xml_file = BinaryBytes(xml)
                 entry.xml_filename = f"{entry.name or entry.uuid}.xml"
             if res.get("pdf"):
-                entry.pdf_file = base64.b64encode(res["pdf"])
+                entry.pdf_file = BinaryBytes(res["pdf"])
                 entry.pdf_filename = f"{entry.name or entry.uuid}.pdf"
             entry.state = "published"
 

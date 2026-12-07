@@ -3,7 +3,7 @@ from odoo import api, fields, models
 
 class CFDISeries(models.Model):
     _name = "l10n_mx_cfdi.series"
-    _inherit = ["ir.sequence"]
+    _inherit = "ir.sequence"
     _description = "CFDI Series"
 
     code = fields.Char(copy=False)

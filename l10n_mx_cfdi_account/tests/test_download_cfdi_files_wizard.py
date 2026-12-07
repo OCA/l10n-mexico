@@ -21,9 +21,9 @@ class TestDownloadCFDIFilesWizard(CFDIAccountTestCommon):
         document = self._create_published_invoice_cfdi(invoice)
         document.write(
             {
-                "pdf_file": base64.b64encode(b"%PDF-1.4"),
+                "pdf_file": base64.b64encode(b"%PDF-1.4").decode(),
                 "pdf_filename": "invoice.pdf",
-                "xml_file": base64.b64encode(b"<cfdi/>"),
+                "xml_file": base64.b64encode(b"<cfdi/>").decode(),
                 "xml_filename": "invoice.xml",
             }
         )

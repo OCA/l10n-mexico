@@ -319,7 +319,7 @@ class CFDIService(models.Model):
                     ),
                     password=company.l10n_mx_sat_fiel_password,
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001 - fall back to the CSD
                 _logger.warning("Company FIEL could not be loaded; falling back to CSD")
         return self._get_csd_signer(issuer)
 
@@ -363,7 +363,7 @@ class CFDIService(models.Model):
         pac = self._get_pac()
         try:
             pac.delete_csd(issuer.vat)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - best effort, only logged
             _logger.warning(
                 "Facturama CSD delete failed for %s: %s",
                 issuer.vat,
@@ -701,7 +701,7 @@ class CFDIService(models.Model):
             raise UserError(self.env._("Invalid CFDI payload for cancellation."))
         try:
             return CFDI.from_string(xml_bytes)
-        except Exception:
+        except Exception:  # noqa: BLE001 - fall back to plain XML parsing
             # Incomplete XML (common in tests / legacy) still carries UUID.
             from lxml import etree
 

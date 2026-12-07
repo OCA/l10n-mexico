@@ -71,7 +71,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertFalse(document.files_in_cache)
 
     def test_download_files_if_needed(self):
-        pdf_content = base64.b64encode(b"%PDF-1.4")
+        pdf_content = base64.b64encode(b"%PDF-1.4").decode()
         xml_content = "<cfdi/>"
 
         with (
@@ -88,8 +88,8 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         ):
             document = self._create_document(tracking_id="tracking-123")
             self.assertTrue(document.files_in_cache)
-            self.assertEqual(document.pdf_file, pdf_content)
-            self.assertEqual(document.xml_file, base64.b64encode(b"<cfdi/>"))
+            self.assertEqual(document.pdf_file.content, b"%PDF-1.4")
+            self.assertEqual(document.xml_file.content, b"<cfdi/>")
 
     def test_publish_document(self):
         with patch.object(
@@ -145,8 +145,8 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            pdf_file=base64.b64encode(b"pdf"),
-            xml_file=base64.b64encode(b"xml"),
+            pdf_file=base64.b64encode(b"pdf").decode(),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -172,7 +172,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -189,7 +189,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with (
             patch.object(
@@ -209,7 +209,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -223,7 +223,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -237,7 +237,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -251,7 +251,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with patch.object(
             type(self.service),
@@ -262,6 +262,8 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertEqual(document.state, "canceled")
 
     def test_download_files_with_report(self):
+        if "related_invoice_id" in self.env["l10n_mx_cfdi.document"]._fields:
+            self.skipTest("l10n_mx_cfdi_account overrides this; covered by its tests")
         document = self._create_document(tracking_id="tracking-report")
         report = MagicMock()
         report.with_context.return_value = report
@@ -281,7 +283,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
             ),
         ):
             self.assertTrue(document.files_in_cache)
-        self.assertEqual(document.pdf_file, base64.b64encode(b"%PDF-1.4 report"))
+        self.assertEqual(document.pdf_file.content, b"%PDF-1.4 report")
 
     def test_publish_stores_stamp_meta(self):
         with patch.object(
@@ -316,7 +318,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"xml"),
+            xml_file=base64.b64encode(b"xml").decode(),
         )
         with (
             patch.object(
@@ -349,7 +351,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
     def test_action_get_cancellation_request_proof(self):
         document = self._create_document(
             state="canceled",
-            cancellation_request_proof_file=base64.b64encode(b"proof-pdf"),
+            cancellation_request_proof_file=base64.b64encode(b"proof-pdf").decode(),
             cancellation_request_proof_filename="Acuse.xml",
         )
         document.action_get_cancellation_request_proof()
@@ -382,7 +384,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(
             state="published",
             tracking_id="tracking-123",
-            xml_file=base64.b64encode(b"<xml/>"),
+            xml_file=base64.b64encode(b"<xml/>").decode(),
         )
         self.assertFalse(document.pac_supports_cancel)
         with self.assertRaises(UserError) as err:
@@ -425,7 +427,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
                 b'xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" '
                 b'UUID="11111111-1111-1111-1111-111111111111"/>'
                 b"</cfdi:Complemento></cfdi:Comprobante>"
-            ),
+            ).decode(),
         )
         with patch.object(
             type(self.service),
@@ -481,11 +483,13 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertEqual(document.state, "published")
 
     def test_download_files_falls_back_to_pac_when_report_empty(self):
+        if "related_invoice_id" in self.env["l10n_mx_cfdi.document"]._fields:
+            self.skipTest("l10n_mx_cfdi_account overrides this; covered by its tests")
         document = self._create_document(tracking_id="tracking-empty-report")
         report = MagicMock()
         report.with_context.return_value = report
         report._render_qweb_pdf.return_value = (b"", "pdf")
-        pac_pdf = base64.b64encode(b"%PDF-pac")
+        pac_pdf = base64.b64encode(b"%PDF-pac").decode()
         with (
             patch.object(
                 type(document),
@@ -504,7 +508,7 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
             ),
         ):
             self.assertTrue(document.files_in_cache)
-        self.assertEqual(document.pdf_file, pac_pdf)
+        self.assertEqual(document.pdf_file.content, b"%PDF-pac")
 
     def test_download_files_soft_fail_on_user_error(self):
         document = self._create_document(tracking_id="tracking-soft-fail")
@@ -539,6 +543,8 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertEqual(second.state, "published")
 
     def test_create_assigns_serie_folio_from_series(self):
+        if "related_invoice_id" in self.env["l10n_mx_cfdi.document"]._fields:
+            self.skipTest("l10n_mx_cfdi_account overrides this; covered by its tests")
         self.env["l10n_mx_cfdi.series"].create(
             {
                 "name": "Payment series",

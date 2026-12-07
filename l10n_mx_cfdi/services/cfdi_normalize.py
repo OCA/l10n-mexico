@@ -156,12 +156,15 @@ def normalize_pac_document(document: PacDocument) -> dict[str, Any]:
 
 def decode_binary_field(value) -> bytes:
     """Decode an Odoo Binary field (base64 str/bytes) to raw bytes."""
-    if value is None:
+    if not value:
         return b""
+    if hasattr(value, "content"):
+        # Odoo 20: los campos Binary devuelven un BinaryValue con los bytes crudos
+        return value.content
     if isinstance(value, bytes):
         try:
             return base64.b64decode(value, validate=True)
-        except Exception:
+        except ValueError:
             return value
     if isinstance(value, str):
         return base64.b64decode(value)

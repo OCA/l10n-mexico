@@ -5,14 +5,13 @@
     "website": "https://github.com/OCA/l10n-mexico",
     "license": "LGPL-3",
     "category": "Accounting",
-    "version": "19.0.2.3.0",
+    "version": "20.0.2.3.0",
     "depends": ["l10n_mx_catalogs", "product"],
     "external_dependencies": {
         "python": ["satcfdi"],
     },
     "data": [
-        "security/ir.model.access.csv",
-        "security/l10n_mx_cfdi_security.xml",
+        "security/ir.access.csv",
         "views/cfdi_menu.xml",
         "views/cfdi_service.xml",
         "views/cfdi_issuer.xml",

@@ -196,19 +196,19 @@ class TestCFDIBuilder(TransactionCase):
 
     def test_parse_fecha_formats(self):
         self.assertIsNone(cfdi_builder._parse_fecha(None))
-        now = datetime(2024, 1, 1, 12, 0, 0)
+        now = datetime(2024, 1, 1, 12, 0, 0)  # noqa: DTZ001 - CFDI dates are naive local time
         self.assertEqual(cfdi_builder._parse_fecha(now), now)
         self.assertEqual(
             cfdi_builder._parse_fecha("2024-01-01T12:00:00"),
-            datetime(2024, 1, 1, 12, 0, 0),
+            datetime(2024, 1, 1, 12, 0, 0),  # noqa: DTZ001 - CFDI dates are naive local time
         )
         self.assertEqual(
             cfdi_builder._parse_fecha("2024-01-01 12:00:00"),
-            datetime(2024, 1, 1, 12, 0, 0),
+            datetime(2024, 1, 1, 12, 0, 0),  # noqa: DTZ001 - CFDI dates are naive local time
         )
         self.assertEqual(
             cfdi_builder._parse_fecha("2024-01-01"),
-            datetime(2024, 1, 1),
+            datetime(2024, 1, 1),  # noqa: DTZ001 - CFDI dates are naive local time
         )
         self.assertIsNone(cfdi_builder._parse_fecha("not-a-date"))
 

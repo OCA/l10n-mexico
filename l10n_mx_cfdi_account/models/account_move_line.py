@@ -130,7 +130,7 @@ class AccountMoveLine(models.Model):
             {
                 "Quantity": self.quantity,
                 "ProductCode": self.product_id.l10n_mx_cfdi_product_code_id.code,
-                "Description": self.name,
+                "Description": self._l10n_mx_cfdi_description(),
                 "UnitCode": (
                     self.product_id.l10n_mx_cfdi_product_measurement_unit_id.code
                 ),
@@ -177,3 +177,15 @@ class AccountMoveLine(models.Model):
                 res[k] = json_float_round(v, precision_digits=currency_decimal_places)
             else:
                 res[k] = v
+
+    def _l10n_mx_cfdi_description(self):
+        """Descripción del concepto (máx. 1000 caracteres, sin «|»).
+
+        En Odoo 20 ``name`` ya no copia el nombre del producto: solo guarda la
+        descripción de venta adicional. El CFDI exige una descripción, así que
+        se arma con el nombre del producto más esa descripción, si la hay.
+        """
+        self.ensure_one()
+        parts = [self.product_id.display_name or "", self.name or ""]
+        text = "\n".join(p.strip() for p in parts if p and p.strip())
+        return text.replace("|", "/")[:1000]
