@@ -10,6 +10,7 @@
                         <field name="code" string="Código" invisible="1" />
                         <field name="prefix" string="Serie" />
                         <field name="number_next_actual" string="Folio" />
+                        <field name="issuer_id" />
                         <field name="company_id" groups="base.group_system" />
                     </group>
                 </sheet>
@@ -25,6 +26,7 @@
                 <field name="name" string="Nombre" />
                 <field name="prefix" string="Serie" />
                 <field name="number_next_actual" string="Folio" />
+                <field name="issuer_id" />
                 <field name="company_id" groups="base.group_system" />
             </list>
         </field>
