@@ -157,6 +157,104 @@ class TestCFDIBuilder(TransactionCase):
         self.assertIn('Nombre="ESCUELA KEMPER URGATE"', xml)
         self.assertIn("InformacionGlobal", xml)
 
+    def _build_comprobante_with_taxes(self, taxes_by_concepto):
+        issuer = SimpleNamespace(
+            vat="EKU9003173C9",
+            fiscal_name="ESCUELA KEMPER URGATE",
+            name="Issuer",
+            tax_regime=SimpleNamespace(code="601"),
+        )
+        return cfdi_builder.build_comprobante(
+            issuer=issuer,
+            receiver={
+                "Rfc": "XAXX010101000",
+                "Name": "PUBLICO EN GENERAL",
+                "TaxZipCode": "42501",
+                "FiscalRegime": "616",
+                "CfdiUse": "S01",
+            },
+            conceptos=[
+                {
+                    "ProductCode": "01010101",
+                    "Quantity": 2,
+                    "UnitCode": "H87",
+                    "Description": "Demo",
+                    "UnitPrice": 50,
+                    "TaxObject": "02",
+                    "Taxes": taxes,
+                }
+                for taxes in taxes_by_concepto
+            ],
+            tipo_de_comprobante="I",
+            lugar_expedicion="42501",
+            forma_pago="03",
+            metodo_pago="PUE",
+            fecha="2026-07-27T16:23:00",
+        )
+
+    def test_build_concepto_impuestos_tax_factors(self):
+        iva_16 = {"Name": "IVA", "Rate": 0.16, "Base": 100, "Total": 16}
+        iva_0 = {"Name": "IVA", "Factor": "Tasa", "Rate": 0, "Base": 100, "Total": 0}
+        iva_exento = {"Name": "IVA", "Factor": "Exento", "Base": 100, "Rate": 0.16}
+        ieps_cuota = {
+            "Name": "IEPS",
+            "Factor": "Cuota",
+            "Rate": 1.5,
+            "Base": 2,
+            "Total": 3,
+        }
+        cfdi = self._build_comprobante_with_taxes(
+            [[iva_16], [iva_0], [iva_exento], [ieps_cuota]]
+        )
+        xml = cfdi.xml_bytes().decode()
+        self.assertIn(
+            'Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16"',
+            xml,
+        )
+        self.assertIn(
+            'Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0"', xml
+        )
+        self.assertIn('Base="100" Impuesto="002" TipoFactor="Exento"/>', xml)
+        self.assertIn(
+            'Base="2" Impuesto="003" TipoFactor="Cuota" TasaOCuota="1.500000" '
+            'Importe="3"',
+            xml,
+        )
+        # Exempt transfers add nothing to the transferred taxes total.
+        self.assertEqual(cfdi["Impuestos"]["TotalImpuestosTrasladados"], 19)
+        self.assertEqual(cfdi["SubTotal"], 400)
+        self.assertEqual(cfdi["Total"], 419)
+
+    def test_build_comprobante_only_exempt_taxes(self):
+        cfdi = self._build_comprobante_with_taxes(
+            [[{"Name": "IVA", "Factor": "Exento", "Base": 100}]]
+        )
+        impuestos = cfdi["Impuestos"]
+        self.assertNotIn("TotalImpuestosTrasladados", impuestos)
+        traslado = impuestos["Traslados"][0]
+        self.assertEqual(traslado["TipoFactor"], "Exento")
+        self.assertIsNone(traslado["TasaOCuota"])
+        self.assertIsNone(traslado["Importe"])
+        self.assertEqual(cfdi["Total"], cfdi["SubTotal"])
+
+    def test_build_concepto_impuestos_invalid_factor_raises(self):
+        with self.assertRaises(ValueError):
+            cfdi_builder.build_concepto_impuestos(
+                [
+                    {
+                        "Name": "ISR",
+                        "Factor": "Exento",
+                        "Base": 100,
+                        "IsRetention": True,
+                    }
+                ]
+            )
+        # TipoFactor is case sensitive in the SAT catalog.
+        with self.assertRaises(ValueError):
+            cfdi_builder.build_concepto_impuestos(
+                [{"Name": "IVA", "Factor": "exento", "Base": 100}]
+            )
+
     def test_build_concepto_from_item_optional_fields(self):
         item = {
             "ProductCode": "01010101",
