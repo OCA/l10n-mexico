@@ -165,6 +165,16 @@ msgid "Created on"
 msgstr ""
 
 #. module: l10n_mx_sat
+#: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_document__voucher_type__e
+msgid "Credit note"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Credit notes"
+msgstr ""
+
+#. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__currency_code
 msgid "Currency"
 msgstr "Moneda"
@@ -381,6 +391,7 @@ msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__folio_number
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Folio"
 msgstr "Folio"
 
@@ -416,7 +427,18 @@ msgid "In progress"
 msgstr "En proceso"
 
 #. module: l10n_mx_sat
+#: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_document__voucher_type__i
+msgid "Invoice"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Invoices"
+msgstr ""
+
+#. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__issue_date
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Issue date"
 msgstr "Fecha de emisión"
 
@@ -426,6 +448,11 @@ msgstr "Fecha de emisión"
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Issued"
 msgstr "Emitido"
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Issuer"
+msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__issuer_rfc
@@ -511,6 +538,22 @@ msgid "Packages"
 msgstr "Paquetes"
 
 #. module: l10n_mx_sat
+#: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_document__voucher_type__p
+msgid "Payment complement"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Payment complements"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_document__voucher_type__n
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Payroll"
+msgstr ""
+
+#. module: l10n_mx_sat
 #: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_download_package__state__pending
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_download_request_view_search
 msgid "Pending"
@@ -557,6 +600,11 @@ msgstr "Listo"
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Received"
 msgstr "Recibido"
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Receiver"
+msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__receiver_rfc
@@ -913,6 +961,16 @@ msgid "Total"
 msgstr ""
 
 #. module: l10n_mx_sat
+#: model:ir.model.fields.selection,name:l10n_mx_sat.selection__l10n_mx_sat_document__voucher_type__t
+msgid "Transfer"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
+msgid "Transfers"
+msgstr ""
+
+#. module: l10n_mx_sat
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Type"
 msgstr "Tipo"
@@ -957,6 +1015,7 @@ msgstr "Vigente"
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_document__voucher_type
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_search
 msgid "Voucher type"
 msgstr "Tipo de comprobante"
 
