@@ -34,8 +34,10 @@ Use this module after the PAC connection, issuers, and series are configured in
    skipped. The list is stored in Odoo and refreshed daily by the scheduled
    action **CFDI: Refresh SAT list 69-B**.
 6. Open the linked CFDI document from the invoice (or from the CFDI documents
-   menu). The form opens with the PDF and XML. A PAC download error does not
-   block the form; the files appear once the PAC returns them.
+   menu). The form opens with the PDF and XML. The stored PDF is the Odoo
+   report (invoice, credit note, payment or waybill); the PAC's PDF is only the
+   fallback when that report cannot be rendered. A PAC download error does not
+   block the form; the XML appears once the PAC returns it.
 7. Use Send to deliver the invoice to the customer.
 
 ### Import CFDI
