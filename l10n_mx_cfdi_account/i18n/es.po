@@ -168,6 +168,11 @@ msgid "CFDI published"
 msgstr ""
 
 #. module: l10n_mx_cfdi_account
+#: model:ir.actions.server,name:l10n_mx_cfdi_account.ir_cron_sat_69b_refresh_ir_actions_server
+msgid "CFDI: Refresh SAT list 69-B"
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
 #: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.download_cfdi_files_wizard_form
 msgid "CFDIs Encontrados"
 msgstr ""
@@ -251,6 +256,13 @@ msgid "Cfdi Subtotal"
 msgstr ""
 
 #. module: l10n_mx_cfdi_account
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_company__l10n_mx_cfdi_sat_69b_check
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_config_settings__l10n_mx_cfdi_sat_69b_check
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.res_config_settings_view_form
+msgid "Check SAT list 69-B"
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
 #: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.report_invoice_document
 msgid "Clave Prod. Serv."
 msgstr ""
@@ -258,6 +270,11 @@ msgstr ""
 #. module: l10n_mx_cfdi_account
 #: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.report_invoice_document
 msgid "Clave Unidad"
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
+#: model:ir.model,name:l10n_mx_cfdi_account.model_res_company
+msgid "Companies"
 msgstr ""
 
 #. module: l10n_mx_cfdi_account
@@ -344,7 +361,9 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_dl_cfdi_files_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_document_cancel__display_name
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_generic_invoice_create__display_name
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_sat_69b__display_name
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_document__display_name
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_company__display_name
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_partner__display_name
 msgid "Display Name"
@@ -493,7 +512,9 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_dl_cfdi_files_wizard__id
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_document_cancel__id
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_generic_invoice_create__id
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_account_sat_69b__id
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_l10n_mx_cfdi_document__id
+#: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_company__id
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_config_settings__id
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_res_partner__id
 msgid "ID"
@@ -677,6 +698,21 @@ msgid "Reemplazo"
 msgstr ""
 
 #. module: l10n_mx_cfdi_account
+#: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.res_config_settings_view_form
+msgid ""
+"Refuse to sign customer invoices and credit notes when the customer RFC is "
+"listed as Presunto or Definitivo on SAT list 69-B."
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
+#: model:ir.model.fields,help:l10n_mx_cfdi_account.field_res_company__l10n_mx_cfdi_sat_69b_check
+#: model:ir.model.fields,help:l10n_mx_cfdi_account.field_res_config_settings__l10n_mx_cfdi_sat_69b_check
+msgid ""
+"Refuse to sign customer invoices and credit notes when the customer RFC is "
+"on SAT list 69-B (Presunto or Definitivo)."
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_account_bank_statement_line__cfdi_document_relations
 #: model:ir.model.fields,field_description:l10n_mx_cfdi_account.field_account_move__cfdi_document_relations
 #: model_terms:ir.ui.view,arch_db:l10n_mx_cfdi_account.view_move_form
@@ -720,6 +756,11 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_mx_cfdi_account.field_account_bank_statement_line__cfdi_document_relation_type
 #: model:ir.model.fields,help:l10n_mx_cfdi_account.field_account_move__cfdi_document_relation_type
 msgid "SAT catalog c_TipoRelacion for CfdiRelacionados."
+msgstr ""
+
+#. module: l10n_mx_cfdi_account
+#: model:ir.model,name:l10n_mx_cfdi_account.model_l10n_mx_cfdi_account_sat_69b
+msgid "SAT list 69-B"
 msgstr ""
 
 #. module: l10n_mx_cfdi_account
