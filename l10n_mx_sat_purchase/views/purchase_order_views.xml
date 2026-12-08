@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="purchase_order_form" model="ir.ui.view">
+        <field name="name">purchase.order.form.l10n_mx_sat_purchase</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button
+                    name="%(action_purchase_reconcile)d"
+                    type="action"
+                    string="Reconcile SAT CFDIs"
+                    context="{'l10n_mx_sat_purchase_partner_id': partner_id}"
+                    invisible="state != 'purchase'"
+                    groups="l10n_mx_sat_purchase.group_sat_purchase_reconcile"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

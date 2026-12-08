@@ -1,0 +1,96 @@
+.o_l10n_mx_sat_purchase_reconcile {
+    .o_l10n_mx_sat_purchase_vendor {
+        min-width: 18rem;
+    }
+
+    // The list scrolls by itself, so the matches stay in sight
+    .o_l10n_mx_sat_purchase_document_list {
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    // The columns shrink below the width of their tables, which scroll, so
+    // the concepts and the lines stay side by side
+    .o_l10n_mx_sat_purchase_column {
+        min-width: 0;
+    }
+
+    .o_l10n_mx_sat_purchase_review {
+        min-width: 9rem;
+    }
+
+    // Long CFDIs and many purchase order lines scroll in their table
+    .o_l10n_mx_sat_purchase_scroll {
+        max-height: 40vh;
+        overflow-y: auto;
+    }
+
+    .o_l10n_mx_sat_purchase_match_hint {
+        max-width: 7rem;
+    }
+
+    .o_l10n_mx_sat_purchase_quantity {
+        width: 7rem;
+    }
+
+    // On a phone the rows of the tables stack, so their buttons stay in
+    // sight without scrolling sideways, and the tables grow with the page.
+    // The matches have more columns: they stack until the concepts and the
+    // lines share a row.
+    @mixin stacked-rows {
+        thead {
+            display: none;
+        }
+
+        tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem 0.75rem;
+            padding: 0.5rem 0;
+            border-bottom: $border-width solid $border-color;
+        }
+
+        td {
+            border: 0;
+            padding: 0;
+        }
+    }
+
+    @include media-breakpoint-down(xl) {
+        .o_l10n_mx_sat_purchase_matches .o_l10n_mx_sat_purchase_stack {
+            @include stacked-rows;
+
+            // The remove button, at the end of every row
+            td:last-child {
+                margin-left: auto;
+            }
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        .o_l10n_mx_sat_purchase_scroll,
+        .o_l10n_mx_sat_purchase_document_list {
+            max-height: none;
+        }
+
+        .o_l10n_mx_sat_purchase_vendor {
+            min-width: 0;
+            flex: 1 1 0;
+        }
+
+        .o_l10n_mx_sat_purchase_toolbar .btn {
+            --btn-padding-y: #{$btn-padding-y-sm};
+            --btn-padding-x: #{$btn-padding-x-sm};
+            --btn-font-size: #{$btn-font-size-sm};
+        }
+
+        .o_l10n_mx_sat_purchase_concepts .card-body {
+            padding: map-get($spacers, 2);
+        }
+
+        .o_l10n_mx_sat_purchase_stack {
+            @include stacked-rows;
+        }
+    }
+}
