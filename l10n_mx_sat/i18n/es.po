@@ -617,6 +617,11 @@ msgid "Receiver name"
 msgstr "Nombre del receptor"
 
 #. module: l10n_mx_sat
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_document_view_form
+msgid "Refresh SAT status"
+msgstr ""
+
+#. module: l10n_mx_sat
 #: model:ir.model.fields,field_description:l10n_mx_sat.field_l10n_mx_sat_download_request__request_fingerprint
 msgid "Request fingerprint"
 msgstr "Huella de solicitud"
@@ -938,6 +943,18 @@ msgid ""
 msgstr ""
 "El RFC del certificado FIEL (%(fiel)s) no coincide con el RFC de la compañía "
 "(%(company)s)."
+
+#. module: l10n_mx_sat
+#. odoo-python
+#: code:addons/l10n_mx_sat/models/l10n_mx_sat_document.py:0
+msgid "The SAT could not be reached: %(error)s"
+msgstr ""
+
+#. module: l10n_mx_sat
+#. odoo-python
+#: code:addons/l10n_mx_sat/models/l10n_mx_sat_document.py:0
+msgid "The SAT returned no status for %(uuid)s: %(message)s"
+msgstr ""
 
 #. module: l10n_mx_sat
 #. odoo-python
