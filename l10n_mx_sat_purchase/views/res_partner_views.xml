@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_partner_form" model="ir.ui.view">
+        <field name="name">res.partner.form.l10n_mx_sat_purchase</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form" />
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button
+                    class="oe_stat_button"
+                    name="%(action_purchase_reconcile)d"
+                    type="action"
+                    icon="fa-files-o"
+                    string="SAT CFDIs"
+                    context="{'l10n_mx_sat_purchase_partner_id': id}"
+                    invisible="not vat"
+                    groups="l10n_mx_sat_purchase.group_sat_purchase_reconcile"
+                />
+            </div>
+        </field>
+    </record>
+</odoo>

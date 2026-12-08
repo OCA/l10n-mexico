@@ -1,0 +1,752 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
+<title>README.rst</title>
+<style type="text/css">
+
+/*
+:Author: David Goodger (goodger@python.org)
+:Id: $Id: html4css1.css 9511 2024-01-13 09:50:07Z milde $
+:Copyright: This stylesheet has been placed in the public domain.
+
+Default cascading style sheet for the HTML output of Docutils.
+Despite the name, some widely supported CSS2 features are used.
+
+See https://docutils.sourceforge.io/docs/howto/html-stylesheets.html for how to
+customize this style sheet.
+*/
+
+/* used to remove borders from tables and images */
+.borderless, table.borderless td, table.borderless th {
+  border: 0 }
+
+table.borderless td, table.borderless th {
+  /* Override padding for "table.docutils td" with "! important".
+     The right padding separates the table cells. */
+  padding: 0 0.5em 0 0 ! important }
+
+.first {
+  /* Override more specific margin styles with "! important". */
+  margin-top: 0 ! important }
+
+.last, .with-subtitle {
+  margin-bottom: 0 ! important }
+
+.hidden {
+  display: none }
+
+.subscript {
+  vertical-align: sub;
+  font-size: smaller }
+
+.superscript {
+  vertical-align: super;
+  font-size: smaller }
+
+a.toc-backref {
+  text-decoration: none ;
+  color: black }
+
+blockquote.epigraph {
+  margin: 2em 5em ; }
+
+dl.docutils dd {
+  margin-bottom: 0.5em }
+
+object[type="image/svg+xml"], object[type="application/x-shockwave-flash"] {
+  overflow: hidden;
+}
+
+/* Uncomment (and remove this text!) to get bold-faced definition list terms
+dl.docutils dt {
+  font-weight: bold }
+*/
+
+div.abstract {
+  margin: 2em 5em }
+
+div.abstract p.topic-title {
+  font-weight: bold ;
+  text-align: center }
+
+div.admonition, div.attention, div.caution, div.danger, div.error,
+div.hint, div.important, div.note, div.tip, div.warning {
+  margin: 2em ;
+  border: medium outset ;
+  padding: 1em }
+
+div.admonition p.admonition-title, div.hint p.admonition-title,
+div.important p.admonition-title, div.note p.admonition-title,
+div.tip p.admonition-title {
+  font-weight: bold ;
+  font-family: sans-serif }
+
+div.attention p.admonition-title, div.caution p.admonition-title,
+div.danger p.admonition-title, div.error p.admonition-title,
+div.warning p.admonition-title, .code .error {
+  color: red ;
+  font-weight: bold ;
+  font-family: sans-serif }
+
+/* Uncomment (and remove this text!) to get reduced vertical space in
+   compound paragraphs.
+div.compound .compound-first, div.compound .compound-middle {
+  margin-bottom: 0.5em }
+
+div.compound .compound-last, div.compound .compound-middle {
+  margin-top: 0.5em }
+*/
+
+div.dedication {
+  margin: 2em 5em ;
+  text-align: center ;
+  font-style: italic }
+
+div.dedication p.topic-title {
+  font-weight: bold ;
+  font-style: normal }
+
+div.figure {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+div.footer, div.header {
+  clear: both;
+  font-size: smaller }
+
+div.line-block {
+  display: block ;
+  margin-top: 1em ;
+  margin-bottom: 1em }
+
+div.line-block div.line-block {
+  margin-top: 0 ;
+  margin-bottom: 0 ;
+  margin-left: 1.5em }
+
+div.sidebar {
+  margin: 0 0 0.5em 1em ;
+  border: medium outset ;
+  padding: 1em ;
+  background-color: #ffffee ;
+  width: 40% ;
+  float: right ;
+  clear: right }
+
+div.sidebar p.rubric {
+  font-family: sans-serif ;
+  font-size: medium }
+
+div.system-messages {
+  margin: 5em }
+
+div.system-messages h1 {
+  color: red }
+
+div.system-message {
+  border: medium outset ;
+  padding: 1em }
+
+div.system-message p.system-message-title {
+  color: red ;
+  font-weight: bold }
+
+div.topic {
+  margin: 2em }
+
+h1.section-subtitle, h2.section-subtitle, h3.section-subtitle,
+h4.section-subtitle, h5.section-subtitle, h6.section-subtitle {
+  margin-top: 0.4em }
+
+h1.title {
+  text-align: center }
+
+h2.subtitle {
+  text-align: center }
+
+hr.docutils {
+  width: 75% }
+
+img.align-left, .figure.align-left, object.align-left, table.align-left {
+  clear: left ;
+  float: left ;
+  margin-right: 1em }
+
+img.align-right, .figure.align-right, object.align-right, table.align-right {
+  clear: right ;
+  float: right ;
+  margin-left: 1em }
+
+img.align-center, .figure.align-center, object.align-center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+table.align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.align-left {
+  text-align: left }
+
+.align-center {
+  clear: both ;
+  text-align: center }
+
+.align-right {
+  text-align: right }
+
+/* reset inner alignment in figures */
+div.align-right {
+  text-align: inherit }
+
+/* div.align-center * { */
+/*   text-align: left } */
+
+.align-top    {
+  vertical-align: top }
+
+.align-middle {
+  vertical-align: middle }
+
+.align-bottom {
+  vertical-align: bottom }
+
+ol.simple, ul.simple {
+  margin-bottom: 1em }
+
+ol.arabic {
+  list-style: decimal }
+
+ol.loweralpha {
+  list-style: lower-alpha }
+
+ol.upperalpha {
+  list-style: upper-alpha }
+
+ol.lowerroman {
+  list-style: lower-roman }
+
+ol.upperroman {
+  list-style: upper-roman }
+
+p.attribution {
+  text-align: right ;
+  margin-left: 50% }
+
+p.caption {
+  font-style: italic }
+
+p.credits {
+  font-style: italic ;
+  font-size: smaller }
+
+p.label {
+  white-space: nowrap }
+
+p.rubric {
+  font-weight: bold ;
+  font-size: larger ;
+  color: maroon ;
+  text-align: center }
+
+p.sidebar-title {
+  font-family: sans-serif ;
+  font-weight: bold ;
+  font-size: larger }
+
+p.sidebar-subtitle {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+p.topic-title {
+  font-weight: bold }
+
+pre.address {
+  margin-bottom: 0 ;
+  margin-top: 0 ;
+  font: inherit }
+
+pre.literal-block, pre.doctest-block, pre.math, pre.code {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+pre.code .ln { color: gray; } /* line numbers */
+pre.code, code { background-color: #eeeeee }
+pre.code .comment, code .comment { color: #5C6576 }
+pre.code .keyword, code .keyword { color: #3B0D06; font-weight: bold }
+pre.code .literal.string, code .literal.string { color: #0C5404 }
+pre.code .name.builtin, code .name.builtin { color: #352B84 }
+pre.code .deleted, code .deleted { background-color: #DEB0A1}
+pre.code .inserted, code .inserted { background-color: #A3D289}
+
+span.classifier {
+  font-family: sans-serif ;
+  font-style: oblique }
+
+span.classifier-delimiter {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+span.interpreted {
+  font-family: sans-serif }
+
+span.option {
+  white-space: nowrap }
+
+span.pre {
+  white-space: pre }
+
+span.problematic, pre.problematic {
+  color: red }
+
+span.section-subtitle {
+  /* font-size relative to parent (h1..h6 element) */
+  font-size: 80% }
+
+table.citation {
+  border-left: solid 1px gray;
+  margin-left: 1px }
+
+table.docinfo {
+  margin: 2em 4em }
+
+table.docutils {
+  margin-top: 0.5em ;
+  margin-bottom: 0.5em }
+
+table.footnote {
+  border-left: solid 1px black;
+  margin-left: 1px }
+
+table.docutils td, table.docutils th,
+table.docinfo td, table.docinfo th {
+  padding-left: 0.5em ;
+  padding-right: 0.5em ;
+  vertical-align: top }
+
+table.docutils th.field-name, table.docinfo th.docinfo-name {
+  font-weight: bold ;
+  text-align: left ;
+  white-space: nowrap ;
+  padding-left: 0 }
+
+/* "booktabs" style (no vertical lines) */
+table.docutils.booktabs {
+  border: 0px;
+  border-top: 2px solid;
+  border-bottom: 2px solid;
+  border-collapse: collapse;
+}
+table.docutils.booktabs * {
+  border: 0px;
+}
+table.docutils.booktabs th {
+  border-bottom: thin solid;
+  text-align: left;
+}
+
+h1 tt.docutils, h2 tt.docutils, h3 tt.docutils,
+h4 tt.docutils, h5 tt.docutils, h6 tt.docutils {
+  font-size: 100% }
+
+ul.auto-toc {
+  list-style-type: none }
+
+</style>
+</head>
+<body>
+<div class="document">
+
+
+<a class="reference external image-reference" href="https://odoo-community.org/get-involved?utm_source=readme">
+<img alt="Odoo Community Association" src="https://odoo-community.org/readme-banner-image" />
+</a>
+<div class="section" id="mexico-sat-cfdi-on-purchase-orders">
+<h1>Mexico - SAT CFDI on Purchase Orders</h1>
+<!-- !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! This file is generated by oca-gen-addon-readme !!
+!! changes will be overwritten.                   !!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! source digest: sha256:1124ffbd60ad91f3439c9495a8df568f3dbc18592cd4c63af0d35cfac0e4cb3d
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
+<p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Alpha" src="https://img.shields.io/badge/maturity-Alpha-red.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/l10n-mexico/tree/19.0/l10n_mx_sat_purchase"><img alt="OCA/l10n-mexico" src="https://img.shields.io/badge/github-OCA%2Fl10n--mexico-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/l10n-mexico-19-0/l10n-mexico-19-0-l10n_mx_sat_purchase"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/l10n-mexico&amp;target_branch=19.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
+<p>This module reconciles the CFDIs downloaded from the SAT by
+<tt class="docutils literal">l10n_mx_sat</tt> with purchase orders and bills them.</p>
+<p>The concepts of a received CFDI (invoice, type I, or credit note, type
+E) are saved the first time they are reviewed, and each concept is
+matched with one or several purchase order lines, with its quantity in
+the unit of the line. A concept can be split among several lines and
+several concepts can go to the same line. The matches are saved, so the
+work can be resumed later, and the quantity matched with a line by every
+CFDI never exceeds its quantity pending to bill (billed, for a credit
+note).</p>
+<p>Once every concept is matched, the vendor bill (or the credit note) is
+created in draft from the matches: one line per match linked to its
+purchase order line, with the unit, quantity and price of the CFDI and
+its XML attached. The SAT document keeps a reference to the bill so it
+cannot be used twice.</p>
+<p>Besides matching line by line, a CFDI can be billed against whole
+purchase orders, its concepts can be billed without purchase order, and
+it can be linked to a bill captured by hand. Everything is done in one
+screen, which also works on a phone.</p>
+<div class="section" id="api-of-the-screen-for-developers">
+<h2>API of the screen (for developers)</h2>
+<p>The reconciliation screen calls these methods of
+<tt class="docutils literal">l10n_mx_sat.document</tt>:</p>
+<ul class="simple">
+<li><tt class="docutils literal">get_purchase_documents(partner_id, domain, limit, offset)</tt>: a page
+of the CFDIs of the vendor received by the current company, newest
+first, with their state: <em>Not matched</em>, <em>Partially matched</em>, <em>Ready to
+bill</em> or <em>Billed</em>.</li>
+<li><tt class="docutils literal">get_purchase_concepts()</tt>: the concepts of the CFDI, with their unit
+and their matched and pending quantities. A concept is matched when
+what is left of it is less than half the smallest quantity its
+purchase order lines can take: 13 pieces matched with a line in dozens
+are 1.08 dozens.</li>
+<li><tt class="docutils literal">get_purchase_lines()</tt>: the purchase order lines of the vendor in
+the currency of the CFDI with a quantity pending to bill (billed, for
+a credit note), oldest order first, with what is left after the
+matches of other CFDIs, plus the lines of the matches of the CFDI,
+billed ones included.</li>
+<li><tt class="docutils literal">action_purchase_match(concept_ids, purchase_line_ids)</tt>: each
+concept, in order, fills the lines, in order, with its pending
+quantity.</li>
+<li><tt class="docutils literal">action_purchase_suggest()</tt>: matches the pending concepts, as
+suggestions, with the lines found by <tt class="docutils literal">NoIdentificacion</tt> (the
+<strong>Internal Reference</strong> of the product or its <strong>Vendor Product Code</strong>),
+else by description (the description of the line, the name of the
+product or its <strong>Vendor Product Name</strong>, ignoring case and accents),
+else with the only line with the same unit price. Among several lines,
+the ones with the same unit price go first, then the oldest order.</li>
+<li><tt class="docutils literal">action_purchase_unmatch(match_ids, concept_ids, purchase_line_ids)</tt>:
+removes the draft matches of the CFDI given by id, every match of the
+concepts given and every match of the purchase order lines given (a
+match in any of them goes). An empty list removes nothing; with no
+argument at all, every draft match of the CFDI goes. The matches are
+read and their quantity changed directly on
+<tt class="docutils literal">l10n_mx_sat.purchase.match</tt>.</li>
+<li><tt class="docutils literal">action_purchase_create_bill()</tt>: creates the bill (a credit note for
+a CFDI of type E) when every concept is matched. The purchase orders
+are its origin, the series and folio of the CFDI its reference and the
+date of the CFDI its bill date. A billed match can no longer be
+changed nor removed. It also bills the concepts without purchase order
+or, for a whole CFDI, what is pending of its purchase orders.</li>
+<li><tt class="docutils literal">action_purchase_set_no_purchase(concept_ids, no_purchase)</tt>: bills
+the concepts without purchase order, or matches them again.</li>
+<li><tt class="docutils literal">action_purchase_set_orders(order_ids)</tt> and
+<tt class="docutils literal">get_purchase_full_amounts()</tt>: the purchase orders of a whole CFDI
+(none to match it by lines again), and the totals of what is pending
+of them and of the CFDI.</li>
+<li><tt class="docutils literal">get_purchase_bills(limit)</tt> and
+<tt class="docutils literal">action_purchase_link_bill(move_id, force)</tt>: the bills of the vendor
+without CFDI and the link of the CFDI to one of them (<tt class="docutils literal">force</tt> for a
+total beyond the tolerance).</li>
+</ul>
+<div class="admonition important">
+<p class="first admonition-title">Important</p>
+<p class="last">This is an alpha version, the data model and design can change at any time without warning.
+Only for development or testing purpose, do not use in production.
+<a class="reference external" href="https://odoo-community.org/page/development-status">More details on development status</a></p>
+</div>
+<p><strong>Table of contents</strong></p>
+<div class="contents local topic" id="contents">
+<ul class="simple">
+<li><a class="reference internal" href="#configuration" id="toc-entry-1">Configuration</a></li>
+</ul>
+</div>
+<div class="section" id="configuration">
+<h3><a class="toc-backref" href="#toc-entry-1">Configuration</a></h3>
+<p>Configure the FIEL credentials and the download of received CFDIs in
+<tt class="docutils literal">l10n_mx_sat</tt> (<strong>Settings &gt; Companies &gt; SAT</strong> tab).</p>
+<p>The vendor must have the RFC of the CFDI issuer in its <strong>Tax ID</strong> field,
+and the company RFC must match the receiver of the CFDI.</p>
+</div>
+</div>
+<div class="section" id="access-rights">
+<h2>Access rights</h2>
+<p>Give the users who reconcile the CFDIs the group <strong>Reconcile SAT CFDIs
+with Purchases</strong> (<strong>Accounting &gt; SAT CFDIs</strong> in the user form). It lets
+them read the received invoices and credit notes downloaded from the SAT
+and their concepts, mark the concepts billed without purchase order, and
+create, change and remove the matches of their companies.</p>
+<p>To read the purchase orders and create the vendor bills they also need
+one of these groups, depending on who reconciles in the company:</p>
+<ul class="simple">
+<li><strong>Purchase &gt; User</strong>, for the purchasing team;</li>
+<li><strong>Accounting &gt; Invoicing</strong> (<em>Billing</em>), for accounts payable.</li>
+</ul>
+</div>
+<div class="section" id="settings">
+<h2>Settings</h2>
+<p>In <strong>Purchase &gt; Configuration &gt; Settings &gt; Invoicing &gt; Bills from SAT
+CFDIs</strong> set, for each company:</p>
+<ul class="simple">
+<li><strong>Total tolerance</strong> (1.00 by default): the largest difference with the
+total of a CFDI for an existing bill to match it (it is listed as
+<em>Same total</em>), for a whole CFDI to be ready to bill against its
+purchase orders, and for linking the CFDI to a bill without asking to
+confirm.</li>
+<li><strong>Price tolerance (%)</strong>: a concept is highlighted, and noted in the
+chatter of the bill, when its unit price differs from the one of the
+purchase order line by more than this percentage. The bill always
+takes the price of the CFDI.</li>
+<li><strong>Learn vendor codes</strong>: when a CFDI is billed, the
+<tt class="docutils literal">NoIdentificacion</tt> of each concept is kept as the <strong>Vendor Product
+Code</strong> of the vendor pricelist of the product, so the next CFDI with
+that code is suggested alone.</li>
+</ul>
+<div class="section" id="usage">
+<h3>Usage</h3>
+<p>Open <strong>Purchase &gt; Orders &gt; Reconcile SAT CFDIs</strong> or <strong>Accounting &gt;
+Vendors &gt; Reconcile SAT CFDIs</strong>. The <strong>Reconcile SAT CFDIs</strong> button of a
+confirmed purchase order, the <strong>SAT CFDIs</strong> button of a vendor and the
+<strong>Reconcile with Purchases</strong> button of a received invoice or credit note
+in <strong>SAT &gt; Documents</strong> open the screen on that vendor (and on that
+CFDI).</p>
+<ol class="arabic simple">
+<li>Choose the <strong>Vendor</strong>. Its CFDIs received by the current company are
+listed newest first, 20 at a time (<strong>Show 20 more</strong>), with their
+state: <em>Not matched</em>, <em>Partial</em>, <em>Ready</em> or <em>Billed</em>. Search them by
+folio (with or without its series: <tt class="docutils literal"><span class="pre">A-1052</span></tt> or <tt class="docutils literal">A 1052</tt>), UUID,
+issue date or total, as you type, and filter them by <strong>Not billed</strong>
+(on by default), <strong>Invoices (I)</strong>, <strong>Credit notes (E)</strong> and <strong>Last 90
+days</strong>.</li>
+<li>Click a CFDI. Its concepts are on the left, with their quantity, unit
+price and what is pending to match; the purchase order lines of the
+vendor it can take are on the right (the billed ones, for a credit
+note), with what is pending of each. Click the purchase orders above
+the lines to hide or show their lines.</li>
+<li>Check one or several concepts and one or several lines and click
+<strong>Match</strong>: each concept, in order, fills the lines, in order. A line
+whose unit does not convert to the unit of a checked concept is
+flagged, and matching them asks to confirm: the bill takes the
+quantity and price of the CFDI in the unit of the line. <strong>Suggest
+matches</strong> matches the pending concepts with the lines found by code,
+description or price.</li>
+<li>The matches are listed below with the quantity to bill, in the unit
+of the line, the purchase order and line, its amount and what to
+review (a different unit price or a unit that does not convert).
+Suggestions are tagged <em>Suggested</em>. Change the quantity to bill in
+place. Uncheck <strong>Apply</strong> to undo a match: it stays in its row, struck
+through, to check it again and apply it back; or click <strong>Remove</strong>.
+Unchecking a matched concept or a line the CFDI takes entirely undoes
+their matches.</li>
+<li>Once every concept is matched (<em>Ready</em>), click <strong>Create bill</strong>
+(<strong>Create credit note</strong> for a CFDI of type E) to open the draft bill.
+Errors of the server are shown in a dialog.</li>
+</ol>
+<p>The progress is saved as it is made: the matches of a CFDI are kept
+until it is billed. The vendor and the CFDI are kept in the address of
+the page, so a reload or the <strong>Back</strong> button of the browser opens them
+again.</p>
+</div>
+</div>
+<div class="section" id="on-a-phone">
+<h2>On a phone</h2>
+<p>On a narrow screen (a phone) the screen shows one section at a time, in
+tabs: <strong>CFDIs</strong>, <strong>Concepts</strong> (with the concepts done of the total, e.g.
+<em>1/3</em>), <strong>PO lines</strong> and <strong>Summary</strong> (the matches, the bills to link and
+the totals of a whole CFDI). Opening a CFDI goes to its concepts. Each
+action is in the tab it applies to: <strong>Suggest matches</strong> in <strong>Concepts</strong>,
+<strong>Whole CFDI against POs</strong> in <strong>PO lines</strong> and <strong>Link to an existing
+bill</strong> in <strong>Summary</strong>; each one opens the tab it fills. Check the
+concepts, go to <strong>PO lines</strong>, check the lines and click <strong>Match</strong> in the
+panel at the bottom, which shows how many of each are chosen. <strong>Create
+bill</strong> stays at the top of the page.</p>
+</div>
+<div class="section" id="other-ways-to-bill-a-cfdi">
+<h2>Other ways to bill a CFDI</h2>
+<ul class="simple">
+<li><strong>Add without PO</strong>, under the state of a concept not matched: the
+concept is billed without purchase order line (<em>Without PO</em>). The bill
+line takes the product of its vendor code (<tt class="docutils literal">NoIdentificacion</tt> in the
+<strong>Vendor Product Code</strong> of a product of the vendor, as learned when
+billing), if any, the quantity and price of the CFDI and the taxes of
+the XML; its account is the one of the product, or the expense account
+of the journal without product, as any bill line. <strong>Match with a PO</strong>
+takes it back. The CFDI is <em>Ready</em> once every concept is matched or
+without PO. A CFDI with only concepts without PO is billed to the
+vendor of its RFC, without origin.</li>
+<li><strong>Whole CFDI against POs</strong>, when the CFDI and the orders do not have
+the same detail (an order of many lines billed with one concept, or
+the other way around): check one or several purchase orders of the
+vendor. The bill takes what is pending to bill of their lines (less
+the draft matches of other CFDIs), at the prices and taxes of the
+orders, as the <strong>Create Bill</strong> button of a purchase order does. The
+total of the CFDI and of what is pending are shown: they must not
+differ by more than the <strong>Total tolerance</strong> of the company (1.00 by
+default): until then the CFDI is not <em>Ready</em> and <strong>Create bill</strong> is
+disabled. A difference of the untaxed amount with the CFDI
+(<tt class="docutils literal">SubTotal</tt> less <tt class="docutils literal">Descuento</tt>) within that tolerance goes in a line
+apart, <em>Difference with the CFDI</em>, in the account and with the taxes
+of the line of largest amount, only when it brings the total of the
+bill closer to the one of the CFDI: not when the taxes differ (a CFDI
+with IEPS or without IVA); a difference left is noted in the chatter
+of the bill. The total of the bill created is checked again: beyond
+the tolerance, nothing is billed. A CFDI is billed either whole or by
+lines: the button is disabled while the CFDI has matches or concepts
+without PO, and <strong>Match by lines</strong> drops the orders chosen. Credit
+notes are always matched by lines.</li>
+<li><strong>Link to an existing bill</strong>, for a bill captured by hand: it lists
+the bills (credit notes, for a CFDI of type E) of the vendor in the
+currency of the CFDI, not cancelled and without SAT CFDI, the ones
+with the reference of the CFDI (its series and folio, or its UUID)
+first, then the closest by total, then by date, telling whether their
+reference is the one of the CFDI and whether their total is within the
+tolerance. <strong>Link</strong> attaches the XML of the CFDI to the bill, imported
+as for a bill created from the CFDI, without changing its lines; a
+total beyond the tolerance asks to confirm, even with the same
+reference, and is noted in the chatter. With
+<tt class="docutils literal">l10n_mx_sat_vendor_bill</tt>, a bill with the UUID of another CFDI is
+not listed, and a bill that already has the UUID of the CFDI comes
+first: the CFDI is linked to it, not to another bill nor billed apart,
+and its XML is not attached again. That UUID is unique, cancelled
+bills included: a cancelled bill with it must be reset to draft, and
+the CFDI linked to it. The draft matches, the concepts without PO and
+the orders of a whole CFDI are dropped: the bill is the one of the
+CFDI, and they would keep the purchase order lines reserved. A link
+cannot be undone from the screen: cancelling (or removing) the bill
+releases the CFDI, as any bill of a CFDI.</li>
+</ul>
+<p>A credit note (type E) is matched with the billed purchase order lines:
+it can take what is billed less what is credited, draft credit notes and
+the draft matches of other credit notes included. When its
+<tt class="docutils literal">CfdiRelacionados</tt> names the CFDI of a bill already linked, <strong>Suggest
+matches</strong> looks first in the lines of that bill, and the credit note
+reverses it.</p>
+<p>When <tt class="docutils literal">product_unspsc</tt> is installed, the quantity and the unit price of
+a concept are converted from its SAT unit (<tt class="docutils literal">ClaveUnidad</tt>) to the unit
+of the purchase order line to match it. The bill keeps the unit,
+quantity and price of the CFDI, so its amounts are the ones of the XML:
+when a concept is split among several lines, the last one takes the rest
+of its quantity.</p>
+<p>The taxes of the bill come from the XML, not from the purchase order:</p>
+<ul class="simple">
+<li>Each tax of a concept takes the active purchase tax of the company
+with the same SAT tax, factor type and rate (<tt class="docutils literal">l10n_mx_tax_type</tt>,
+<tt class="docutils literal">l10n_mx_factor_type</tt>; withholdings negative). With several
+equivalent taxes, the one of the purchase order line wins, then the
+one of lowest sequence: with two “ISR -10%” taxes, a line that has
+“ISR -10% Fees” keeps it, and a line without any takes the first one
+in the list of taxes. A concept without taxes in the CFDI goes without
+taxes.</li>
+<li>The equivalent tax is taken only when its amount over the line
+reproduces the <tt class="docutils literal">Importe</tt> of the XML (one cent off at most): an IEPS
+that goes in the base of the IVA in Odoo but not in the CFDI (or the
+other way around), or with another base, does not.</li>
+<li>A tax without equivalent (an IEPS by quota, an archived tax, one that
+does not reproduce the XML) goes in a line apart, in the account of
+the product, with the IVA when the IVA base of the CFDI takes it. A
+note in the chatter of the bill lists those taxes by concept.</li>
+<li>When the IVA base is lower than the amount of the concept (the IEPS
+within the price of the fuel), the product line keeps the quantity and
+price of the CFDI with a discount that leaves its subtotal at the
+base, and the rest goes in a line apart without taxes.</li>
+</ul>
+<p>The lines apart have no purchase order line: they do not change the
+billed quantities of the order.</p>
+<p>Cancelling a bill with a CFDI checks the status of the CFDI in the SAT
+(with the FIEL of the company; the last known status when it cannot be
+checked). A CFDI still valid asks to confirm the cancellation. Once the
+bill is cancelled or removed, the CFDI is unlinked from it and its
+matches go back to draft, so a valid CFDI can be billed again.</p>
+<p>The <strong>Not billed</strong> filter of <strong>SAT &gt; Documents</strong> lists the received
+CFDIs that still have no vendor bill.</p>
+<div class="section" id="known-issues-roadmap">
+<h3>Known issues / Roadmap</h3>
+<ul class="simple">
+<li>Unlinking a CFDI from the existing bill it was linked to, keeping the
+bill: today only cancelling or removing the bill releases the CFDI.</li>
+<li>A bill is created from a single CFDI: several CFDIs cannot be billed
+in one bill nor in batch from the list of SAT documents.</li>
+<li><tt class="docutils literal">purchase</tt> rounds the quantity each bill adds to the purchase order
+line when it is in another unit or has more decimals than “Product
+Unit” (13 pieces add 1.09 dozens): the line ends over-invoiced (2.01
+of 2) and the order never reaches “Fully Billed”. A CFDI whose
+quantity is not exact in the line accepts one unit of precision left
+to match when the line has nothing free (billed and draft matches of
+every CFDI take its quantity) and the rounding has a source: something
+already billed (credited, for a credit note) or draft matches of other
+CFDIs not exact in the line. Its draft match is reduced by that unit
+when other CFDI of the line is billed first. With many small
+deliveries that match less than they bill (1 piece matches 0.08 dozens
+and bills 0.09) the gap grows 0.01 per bill and the last CFDIs cannot
+be matched. Raise the precision of “Product Unit”, or bill the whole
+CFDI against its purchase orders.</li>
+<li>The bill keeps the quantities of the CFDI with up to 6 decimals while
+it is edited and posted, but typing a quantity in the bill rounds it
+to the precision of “Product Unit”. A <tt class="docutils literal">ValorUnitario</tt> with more
+decimals than the precision of “Product Price” is billed rounded up to
+that precision (or at its <tt class="docutils literal">Importe</tt> by unit rounded up, when the
+quantity at that price falls short of an <tt class="docutils literal">Importe</tt> rounded up), with
+a discount that keeps the subtotal of the XML: the bill matches the
+CFDI, but its lines show a price and a discount the CFDI does not
+have. Raise the precision of “Product Price” for vendors that use more
+decimals.</li>
+<li>The taxes of a concept split among several purchase order lines are
+computed line by line: they can differ by 0.01 from the ones of the
+XML.</li>
+<li>A tax by quota (<tt class="docutils literal"><span class="pre">TipoFactor=&quot;Cuota&quot;</span></tt>) always goes in a line apart:
+the purchase taxes of Odoo have no equivalent for a quota that changes
+every week.</li>
+<li>The status of the CFDI is checked with the FIEL of the company:
+without it the cancellation relies on the last known status. The check
+and the release of the CFDI on cancellation belong to any bill linked
+to a SAT CFDI and could move to <tt class="docutils literal">l10n_mx_sat_vendor_bill</tt>.</li>
+<li>Only the cancel button (<tt class="docutils literal">button_cancel</tt>) and removing the bill
+release its CFDI: writing <tt class="docutils literal">state</tt> directly
+(<tt class="docutils literal"><span class="pre">write({&quot;state&quot;:</span> <span class="pre">&quot;cancel&quot;})</span></tt>, an import, a server action) leaves
+the CFDI linked to the cancelled bill. Reset the bill to draft and
+cancel it with the button to release it.</li>
+</ul>
+</div>
+<div class="section" id="bug-tracker">
+<h3>Bug Tracker</h3>
+<p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/l10n-mexico/issues">GitHub Issues</a>.
+In case of trouble, please check there if your issue has already been reported.
+If you spotted it first, help us to smash it by providing a detailed and welcomed
+<a class="reference external" href="https://github.com/OCA/l10n-mexico/issues/new?body=module:%20l10n_mx_sat_purchase%0Aversion:%2019.0%0A%0A**Steps%20to%20reproduce**%0A-%20...%0A%0A**Current%20behavior**%0A%0A**Expected%20behavior**">feedback</a>.</p>
+<p>Do not contact contributors directly about support or help with technical issues.</p>
+</div>
+<div class="section" id="credits">
+<h3>Credits</h3>
+</div>
+</div>
+<div class="section" id="authors">
+<h2>Authors</h2>
+<ul class="simple">
+<li>Jarsa</li>
+</ul>
+</div>
+<div class="section" id="contributors">
+<h2>Contributors</h2>
+<ul class="simple">
+<li><a class="reference external" href="https://www.jarsa.com">Jarsa</a>:<ul>
+<li>Alan Ramos &lt;<a class="reference external" href="mailto:alan.ramos&#64;jarsa.com">alan.ramos&#64;jarsa.com</a>&gt;</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="section" id="maintainers">
+<h2>Maintainers</h2>
+<p>This module is maintained by the OCA.</p>
+<a class="reference external image-reference" href="https://odoo-community.org">
+<img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />
+</a>
+<p>OCA, or the Odoo Community Association, is a nonprofit organization whose
+mission is to support the collaborative development of Odoo features and
+promote its widespread use.</p>
+<p>Current <a class="reference external" href="https://odoo-community.org/page/maintainer-role">maintainer</a>:</p>
+<p><a class="reference external image-reference" href="https://github.com/alan196"><img alt="alan196" src="https://github.com/alan196.png?size=40px" /></a></p>
+<p>This module is part of the <a class="reference external" href="https://github.com/OCA/l10n-mexico/tree/19.0/l10n_mx_sat_purchase">OCA/l10n-mexico</a> project on GitHub.</p>
+<p>You are welcome to contribute. To learn how please visit <a class="reference external" href="https://odoo-community.org/page/Contribute">https://odoo-community.org/page/Contribute</a>.</p>
+</div>
+</div>
+</div>
+</body>
+</html>

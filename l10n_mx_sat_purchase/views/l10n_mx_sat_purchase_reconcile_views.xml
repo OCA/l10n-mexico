@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="action_purchase_reconcile" model="ir.actions.client">
+        <field name="name">Reconcile SAT CFDIs</field>
+        <field name="tag">l10n_mx_sat_purchase.reconcile</field>
+        <field name="path">sat-purchase-reconcile</field>
+    </record>
+
+    <menuitem
+        id="menu_purchase_reconcile"
+        action="action_purchase_reconcile"
+        parent="purchase.menu_procurement_management"
+        sequence="20"
+        groups="group_sat_purchase_reconcile"
+    />
+    <menuitem
+        id="menu_account_purchase_reconcile"
+        action="action_purchase_reconcile"
+        parent="account.menu_finance_payables"
+        sequence="3"
+        groups="group_sat_purchase_reconcile"
+    />
+</odoo>

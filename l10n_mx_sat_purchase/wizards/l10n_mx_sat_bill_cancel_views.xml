@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Jarsa
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html). -->
+<odoo>
+    <record id="l10n_mx_sat_bill_cancel_view_form" model="ir.ui.view">
+        <field name="model">l10n_mx_sat.bill.cancel</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="message" nolabel="1" />
+                <footer>
+                    <button
+                        name="action_confirm"
+                        string="Cancel Bill"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Discard" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

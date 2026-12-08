@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_l10n_mx_sat_document_purchase_reconcile,l10n_mx_sat.document purchase reconcile,l10n_mx_sat.model_l10n_mx_sat_document,group_sat_purchase_reconcile,1,0,0,0
+access_l10n_mx_sat_document_concept_purchase_reconcile,l10n_mx_sat.document.concept purchase reconcile,model_l10n_mx_sat_document_concept,group_sat_purchase_reconcile,1,1,0,0
+access_l10n_mx_sat_purchase_match_purchase_reconcile,l10n_mx_sat.purchase.match purchase reconcile,model_l10n_mx_sat_purchase_match,group_sat_purchase_reconcile,1,1,1,1
+access_l10n_mx_sat_bill_cancel,l10n_mx_sat.bill.cancel,model_l10n_mx_sat_bill_cancel,account.group_account_invoice,1,1,1,0

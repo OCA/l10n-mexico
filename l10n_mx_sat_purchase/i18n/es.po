@@ -1,0 +1,1553 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_mx_sat_purchase
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-08 02:31+0000\n"
+"PO-Revision-Date: 2026-12-08 02:31+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%(concept)s (%(cfdi)s) with %(line)s (%(order)s)"
+msgstr "%(concept)s (%(cfdi)s) con %(line)s (%(order)s)"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "%(concept)s: %(cfdi)s instead of %(order)s"
+msgstr "%(concept)s: %(cfdi)s en lugar de %(order)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "%(concept)s: %(taxes)s"
+msgstr "%(concept)s: %(taxes)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%(date)s · Total %(total)s"
+msgstr "%(date)s · Total %(total)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%(date)s · Type %(type)s"
+msgstr "%(date)s · Tipo %(type)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%(pending)s of %(available)s %(uom)s"
+msgstr "%(pending)s de %(available)s %(uom)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%(shown)s of %(total)s · newest first"
+msgstr "%(shown)s de %(total)s · más recientes primero"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "%(tax)s – %(concept)s"
+msgstr "%(tax)s – %(concept)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "%s pending"
+msgstr "Faltan %s"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_price_tolerance
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_price_tolerance
+msgid ""
+"A concept of a CFDI is highlighted, and noted in the chatter of the bill, "
+"when its unit price differs from the one of the purchase order line by more "
+"than this percentage."
+msgstr ""
+"Un concepto de un CFDI se resalta, y se anota en el historial de la factura,"
+" cuando su precio unitario difiere del de la línea de la orden de compra en "
+"más de este porcentaje."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.constraint,message:l10n_mx_sat_purchase.constraint_l10n_mx_sat_document_concept_document_sequence_uniq
+msgid "A concept of the CFDI already has this sequence."
+msgstr "Un concepto del CFDI ya tiene esta secuencia."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"A concept without purchase order, or of a CFDI billed whole against purchase"
+" orders, cannot be matched by lines."
+msgstr ""
+"Un concepto sin orden de compra, o de un CFDI facturado completo contra "
+"órdenes de compra, no se puede conciliar por líneas."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"A credit note is matched by lines: it credits the lines it returns, not "
+"whole purchase orders."
+msgstr ""
+"Una nota de crédito se concilia por líneas: acredita las líneas que "
+"devuelve, no órdenes de compra completas."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Actions"
+msgstr "Acciones"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Add without PO"
+msgstr "Agregar sin OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__amount
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_subtotal
+msgid "Amount"
+msgstr "Importe"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_subtotal
+msgid "Amount of the bill line, after the discount of the CFDI."
+msgstr "Importe de la línea de la factura, después del descuento del CFDI."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Apply"
+msgstr "Aplicar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Apply this match"
+msgstr "Aplicar esta conciliación"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid ""
+"Beyond the total tolerance: it cannot be billed whole against these orders."
+msgstr ""
+"Fuera de la tolerancia del total: no se puede facturar completo contra "
+"estas órdenes."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Bill"
+msgstr "Factura"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__invoice_line_id
+msgid "Bill Line"
+msgstr "Línea de factura"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "Bill linked to the SAT CFDI %s."
+msgstr "Factura vinculada al CFDI del SAT %s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document__purchase_match_state__billed
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document_concept__match_state__billed
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_purchase_match__state__billed
+msgid "Billed"
+msgstr "Facturado"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Billed purchase order lines (credit note)"
+msgstr "Líneas de OC ya facturadas (nota de crédito)"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__no_purchase
+msgid ""
+"Billed without purchase order line: with the product of its vendor code, if "
+"any, and the taxes of the CFDI."
+msgstr ""
+"Se factura sin línea de orden de compra: con el producto de su código de "
+"proveedor, si existe, y los impuestos del CFDI."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__move_ids
+msgid "Bills"
+msgstr "Facturas"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
+msgid "Bills from SAT CFDIs"
+msgstr "Facturas desde CFDIs del SAT"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Bills of the vendor without CFDI"
+msgstr "Facturas del proveedor sin CFDI"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__concept_id
+msgid "CFDI Concept"
+msgstr "Concepto del CFDI"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_unit
+msgid "CFDI Unit Price"
+msgstr "Precio unitario CFDI"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "CFDI subtotal"
+msgstr "Subtotal CFDI"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "CFDI total"
+msgstr "Total del CFDI"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "CFDIs"
+msgstr "CFDIs"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/wizards/l10n_mx_sat_bill_cancel.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.l10n_mx_sat_bill_cancel_view_form
+msgid "Cancel Bill"
+msgstr "Cancelar factura"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_l10n_mx_sat_bill_cancel
+msgid "Cancel a Bill with a Valid SAT CFDI"
+msgstr "Cancelar una factura con un CFDI del SAT vigente"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/wizards/l10n_mx_sat_bill_cancel.py:0
+msgid "Cancel the bill anyway? Its CFDI is unlinked and can be billed again."
+msgstr ""
+"¿Cancelar la factura de todos modos? Su CFDI se desvincula y se puede volver"
+" a facturar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Choose"
+msgstr "Elegir"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Choose %s"
+msgstr "Elegir %s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Choose a CFDI of the list."
+msgstr "Elige un CFDI de la lista."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Choose a vendor"
+msgstr "Elige un proveedor"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Choose a vendor to see its SAT CFDIs."
+msgstr "Elige un proveedor para ver sus CFDIs del SAT."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Choose concepts and purchase order lines"
+msgstr "Elige conceptos y líneas de OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid ""
+"Choose one or several purchase orders: the bill takes what is pending of "
+"them, at their prices and taxes, and the difference with the CFDI goes in a "
+"line apart, within the total tolerance."
+msgstr ""
+"Elige una o varias órdenes de compra: la factura toma lo pendiente de "
+"ellas, con sus precios e impuestos, y la diferencia con el CFDI va en una "
+"línea aparte, dentro de la tolerancia del total."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid ""
+"Choose the purchase orders the CFDI bills whole: the bill takes what is "
+"pending of them."
+msgstr ""
+"Elige las órdenes de compra que el CFDI factura completas: la factura toma "
+"lo pendiente de ellas."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_res_company
+msgid "Companies"
+msgstr "Compañías"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__company_id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__company_id
+msgid "Company"
+msgstr "Compañía"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Concept"
+msgstr "Concepto"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_l10n_mx_sat_document_concept
+msgid "Concept of a SAT CFDI"
+msgstr "Concepto de un CFDI del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_l10n_mx_sat_purchase_match
+msgid "Concept of a SAT CFDI matched with a purchase order line"
+msgstr ""
+"Concepto de un CFDI del SAT conciliado con una línea de orden de compra"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Concept of the CFDI"
+msgstr "Concepto del CFDI"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__purchase_concept_ids
+msgid "Concepts"
+msgstr "Conceptos"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Concepts of the CFDI"
+msgstr "Conceptos del CFDI"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Concepts of the CFDI %s"
+msgstr "Conceptos del CFDI %s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Concepts: %(concepts)s · Lines: %(lines)s"
+msgstr "Conceptos: %(concepts)s · Líneas: %(lines)s"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Create bill of %s"
+msgstr "Crear factura de %s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Create credit note of %s"
+msgstr "Crear nota de crédito de %s"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__create_uid
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__create_uid
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__create_date
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__create_date
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Credit notes (E)"
+msgstr "Notas de crédito (E)"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Date"
+msgstr "Fecha"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__description
+msgid "Description"
+msgstr "Descripción"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Difference"
+msgstr "Diferencia"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "Difference with the CFDI %s"
+msgstr "Diferencia con el CFDI %s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Different total"
+msgstr "Total diferente"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.l10n_mx_sat_bill_cancel_view_form
+msgid "Discard"
+msgstr "Descartar"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__discount_amount
+msgid "Discount"
+msgstr "Descuento"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_purchase_order_line__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_company__display_name
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_purchase_match__state__draft
+msgid "Draft"
+msgstr "Borrador"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "Exempt"
+msgstr "Exento"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Filters"
+msgstr "Filtros"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Folio, UUID, date or amount"
+msgstr "Folio, UUID, fecha o monto"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
+msgid ""
+"How the CFDIs downloaded from the SAT are reconciled with purchase orders"
+msgstr ""
+"Cómo se concilian los CFDIs descargados del SAT con las órdenes de compra"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_purchase_order_line__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_config_settings__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Invoices (I)"
+msgstr "Facturas (I)"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Its unit does not convert to the unit of the chosen concepts"
+msgstr "Su unidad no se convierte a la de los conceptos elegidos"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_total_tolerance
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_total_tolerance
+msgid ""
+"Largest difference between the total of a CFDI and: the total of an existing"
+" bill, for the bill to match it; what is pending of the purchase orders of a"
+" whole CFDI, for the CFDI to be ready to bill; the total of the bill it is "
+"linked to, for the link not to ask to confirm."
+msgstr ""
+"Diferencia máxima entre el total de un CFDI y: el total de una factura "
+"existente, para que la factura coincida; lo pendiente de las órdenes de "
+"compra de un CFDI completo, para que el CFDI quede listo para facturar; el "
+"total de la factura a la que se vincula, para que la vinculación no pida "
+"confirmación."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Last 90 days"
+msgstr "Últimos 90 días"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__write_uid
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__write_uid
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__write_date
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__write_date
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_learn_vendor_code
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_learn_vendor_code
+msgid "Learn Vendor Product Codes from SAT CFDIs"
+msgstr "Aprender códigos de producto del proveedor desde CFDIs del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
+msgid "Learn vendor codes"
+msgstr "Aprender códigos del proveedor"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Link"
+msgstr "Vincular"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Link to an existing bill"
+msgstr "Vincular a factura existente"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Loading"
+msgstr "Cargando"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Match"
+msgstr "Conciliar"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__match_state
+msgid "Match State"
+msgstr "Estado de conciliación"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Match by lines"
+msgstr "Conciliar por líneas"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"Match every concept of the CFDI %(uuid)s before billing it. Pending: "
+"%(concepts)s."
+msgstr ""
+"Concilia todos los conceptos del CFDI %(uuid)s antes de facturarlo. "
+"Pendientes: %(concepts)s."
+
+#. module: l10n_mx_sat_purchase
+#: model:res.groups,comment:l10n_mx_sat_purchase.group_sat_purchase_reconcile
+msgid ""
+"Match the concepts of the received CFDIs with purchase order lines and bill "
+"them. Also needs Purchase User or Accounting Billing."
+msgstr ""
+"Concilia los conceptos de los CFDIs recibidos con líneas de órdenes de "
+"compra y los factura. Requiere además Compras / Usuario o Contabilidad / "
+"Facturación."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Match with a PO"
+msgstr "Conciliar con una OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document_concept__match_state__matched
+msgid "Matched"
+msgstr "Conciliado"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__qty_matched
+msgid "Matched Quantity"
+msgstr "Cantidad conciliada"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Matches of %s → draft bill"
+msgstr "Conciliación de %s → borrador de factura"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Matches of %s → draft credit note"
+msgstr "Conciliación de %s → borrador de nota de crédito"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__message
+msgid "Message"
+msgstr "Mensaje"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "No CFDI matches the search."
+msgstr "Ningún CFDI coincide con la búsqueda."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "No differences"
+msgstr "Sin diferencias"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "No purchase order line was found for the pending concepts."
+msgstr "No se encontraron líneas de OC para los conceptos pendientes."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Not billable"
+msgstr "No facturable"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.l10n_mx_sat_document_view_search
+msgid "Not billed"
+msgstr "Sin facturar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document__purchase_match_state__unmatched
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document_concept__match_state__unmatched
+msgid "Not matched"
+msgstr "Sin conciliar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "Not taxed – %s"
+msgstr "No gravado – %s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"Nothing to match: the concepts have no quantity pending to match or the "
+"purchase order lines have nothing pending."
+msgstr ""
+"No hay nada que conciliar: los conceptos no tienen cantidad pendiente por "
+"conciliar o las líneas de la orden de compra no tienen nada pendiente."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"Only the quantity of a match can be changed: remove the match and match the "
+"concept again."
+msgstr ""
+"Solo la cantidad de una conciliación se puede cambiar: quita la conciliación "
+"y concilia el concepto de nuevo."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "PO"
+msgstr "OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "PO lines"
+msgstr "Líneas OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "PO unit price"
+msgstr "P.U. OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Partial"
+msgstr "Parcial"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document__purchase_match_state__partial
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document_concept__match_state__partial
+msgid "Partially matched"
+msgstr "Conciliado parcialmente"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Pending"
+msgstr "Pendiente"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__qty_pending
+msgid "Pending Quantity"
+msgstr "Cantidad pendiente"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Pending of the orders"
+msgstr "Pendiente de las órdenes"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_mismatch
+msgid "Price Mismatch"
+msgstr "Diferencia de precio"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
+msgid "Price tolerance (%)"
+msgstr "Tolerancia de precio (%)"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Product"
+msgstr "Producto"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__suggested
+msgid "Proposed by the server, not reviewed by the user yet."
+msgstr "Propuesta por el sistema, aún no revisada por el usuario."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__purchase_match_ids
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__match_ids
+msgid "Purchase Matches"
+msgstr "Conciliaciones con compras"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__purchase_order_id
+msgid "Purchase Order"
+msgstr "Orden de compra"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_purchase_order_line
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__purchase_line_id
+msgid "Purchase Order Line"
+msgstr "Línea de orden de compra"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__purchase_order_ids
+msgid "Purchase Orders of the Whole CFDI"
+msgstr "Órdenes de compra del CFDI completo"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__purchase_match_state
+msgid "Purchase Reconciliation"
+msgstr "Conciliación con compras"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Purchase order line"
+msgstr "Línea de OC"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Purchase order lines to bill"
+msgstr "Líneas de OC por facturar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Purchase orders"
+msgstr "Órdenes de compra"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Purchase orders of the whole CFDI"
+msgstr "Órdenes de compra del CFDI completo"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Qty"
+msgstr "Cant."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__quantity
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__quantity
+msgid "Quantity"
+msgstr "Cantidad"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__qty_matched
+msgid ""
+"Quantity of the CFDI matched with purchase order lines, in the unit of the "
+"CFDI."
+msgstr ""
+"Cantidad del CFDI conciliada con líneas de órdenes de compra, en la unidad "
+"del CFDI."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__qty_pending
+msgid "Quantity of the CFDI still to match, in the unit of the CFDI."
+msgstr "Cantidad del CFDI pendiente por conciliar, en la unidad del CFDI."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__quantity
+msgid ""
+"Quantity of the concept billed in the purchase order line, in the unit of "
+"the purchase order line."
+msgstr ""
+"Cantidad del concepto que se factura en la línea de la orden de compra, en "
+"la unidad de la línea de la orden de compra."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Quantity to bill"
+msgstr "Cantidad a facturar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Ready"
+msgstr "Listo"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document__purchase_match_state__ready
+msgid "Ready to bill"
+msgstr "Listo para facturar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+#: model:ir.actions.client,name:l10n_mx_sat_purchase.action_purchase_reconcile
+#: model:ir.ui.menu,name:l10n_mx_sat_purchase.menu_account_purchase_reconcile
+#: model:ir.ui.menu,name:l10n_mx_sat_purchase.menu_purchase_reconcile
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.purchase_order_form
+msgid "Reconcile SAT CFDIs"
+msgstr "Conciliar CFDIs del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:res.groups,name:l10n_mx_sat_purchase.group_sat_purchase_reconcile
+msgid "Reconcile SAT CFDIs with Purchases"
+msgstr "Conciliar CFDIs del SAT con compras"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Reconcile SAT CFDIs with purchase orders"
+msgstr "Conciliar CFDIs del SAT con órdenes de compra"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.l10n_mx_sat_document_view_form
+msgid "Reconcile with Purchases"
+msgstr "Conciliar con compras"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Reference"
+msgstr "Referencia"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Remove"
+msgstr "Quitar"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Remove the match"
+msgstr "Quitar la conciliación"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"Remove the matches and the concepts without purchase order of the CFDI %s "
+"before billing it whole against purchase orders."
+msgstr ""
+"Quita las conciliaciones y los conceptos sin orden de compra del CFDI %s "
+"antes de facturarlo completo contra órdenes de compra."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "Ret."
+msgstr "Ret."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Review"
+msgstr "Revisión"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__document_id
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__document_id
+msgid "SAT CFDI"
+msgstr "CFDI del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_price_tolerance
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_price_tolerance
+msgid "SAT CFDI Price Tolerance (%)"
+msgstr "Tolerancia de precio de CFDI del SAT (%)"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_total_tolerance
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_total_tolerance
+msgid "SAT CFDI Total Tolerance"
+msgstr "Tolerancia de total de CFDI del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_account_bank_statement_line__l10n_mx_sat_document_ids
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_account_move__l10n_mx_sat_document_ids
+#: model:res.groups.privilege,name:l10n_mx_sat_purchase.res_groups_privilege_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.view_partner_form
+msgid "SAT CFDIs"
+msgstr "CFDIs del SAT"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "SAT CFDIs to bill"
+msgstr "CFDIs del SAT por facturar"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model,name:l10n_mx_sat_purchase.model_l10n_mx_sat_document
+msgid "SAT Document"
+msgstr "Documento del SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__product_service_code
+msgid "SAT Product Code"
+msgstr "Clave de producto SAT"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__unit_code
+msgid "SAT Unit"
+msgstr "Unidad SAT"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Same reference"
+msgstr "Misma referencia"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Same total"
+msgstr "Mismo total"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Search"
+msgstr "Buscar"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Show %s more"
+msgstr "Mostrar %s más"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__state
+msgid "State"
+msgstr "Estado"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Status"
+msgstr "Estado"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Suggest matches"
+msgstr "Sugerir conciliación"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__suggested
+msgid "Suggested"
+msgstr "Sugerida"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Summary"
+msgstr "Resumen"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__tax_summary
+msgid "Taxes"
+msgstr "Impuestos"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__tax_amount
+msgid "Taxes Amount"
+msgstr "Importe de impuestos"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"Taxes of the CFDI without an equivalent purchase tax, billed in lines apart:"
+" %s."
+msgstr ""
+"Impuestos del CFDI sin un impuesto de compra equivalente, facturados en "
+"líneas aparte: %s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The CFDI %(uuid)s cannot be billed against %(orders)s: they must be "
+"confirmed purchase orders of its issuer, in its currency, with something "
+"pending to bill."
+msgstr ""
+"El CFDI %(uuid)s no se puede facturar contra %(orders)s: deben ser órdenes "
+"de compra confirmadas de su emisor, en su moneda, con algo pendiente por "
+"facturar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The CFDI %(uuid)s cannot be billed: it was cancelled, it is already billed "
+"or it was not received by %(company)s."
+msgstr ""
+"El CFDI %(uuid)s no se puede facturar: está cancelado, ya está facturado o "
+"no lo recibió %(company)s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The CFDI %s can only be linked to a bill (a credit note for a CFDI of type "
+"E) of its issuer, in its currency, not cancelled and without SAT CFDI."
+msgstr ""
+"El CFDI %s solo se puede vincular a una factura (una nota de crédito para "
+"un CFDI de tipo E) de su emisor, en su moneda, no cancelada y sin CFDI del "
+"SAT."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The CFDI %s has no concepts to bill."
+msgstr "El CFDI %s no tiene conceptos que facturar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/wizards/l10n_mx_sat_bill_cancel.py:0
+msgid "The CFDI %s is still valid in the SAT."
+msgstr "El CFDI %s sigue vigente en el SAT."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "The CFDI is not one of the CFDIs of this vendor to bill."
+msgstr "El CFDI no es de los CFDIs por facturar de este proveedor."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The XML of the CFDI %s cannot be read: attach it again before billing."
+msgstr ""
+"No se puede leer el XML del CFDI %s: adjúntalo de nuevo antes de facturar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"The concept '%(concept)s' cannot be matched with '%(line)s': the quantity "
+"must be positive and the line must belong to a confirmed purchase order of "
+"the issuer of the CFDI, in its company and currency."
+msgstr ""
+"El concepto '%(concept)s' no se puede conciliar con '%(line)s': la cantidad "
+"debe ser positiva y la línea debe pertenecer a una orden de compra "
+"confirmada del emisor del CFDI, en su compañía y moneda."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document_concept.py:0
+msgid ""
+"The concept '%s' is matched with purchase orders: remove its matches (or the"
+" orders of the whole CFDI) before billing it without purchase order."
+msgstr ""
+"El concepto '%s' está conciliado con órdenes de compra: quita sus "
+"conciliaciones (o las órdenes del CFDI completo) antes de facturarlo sin "
+"orden de compra."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"The concepts %s are already billed: their matches cannot be changed nor "
+"removed."
+msgstr ""
+"Los conceptos %s ya están facturados: sus conciliaciones no se pueden "
+"cambiar ni quitar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document_concept.py:0
+msgid ""
+"The concepts of a CFDI are the ones of its XML: only whether they are billed"
+" without purchase order can change."
+msgstr ""
+"Los conceptos de un CFDI son los de su XML: solo puede cambiar si se "
+"facturan sin orden de compra."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The fiscal folio %(uuid)s is already registered in %(move)s."
+msgstr "El folio fiscal %(uuid)s ya está registrado en %(move)s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The fiscal folio %(uuid)s is already registered in %(move)s: link the CFDI "
+"to that bill."
+msgstr ""
+"El folio fiscal %(uuid)s ya está registrado en %(move)s: vincula el CFDI a "
+"esa factura."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The fiscal folio %(uuid)s is in the cancelled bill %(move)s: reset it to "
+"draft and link the CFDI to it."
+msgstr ""
+"El folio fiscal %(uuid)s está en la factura cancelada %(move)s: "
+"restablécela a borrador y vincula el CFDI a ella."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The fiscal folio %s is already registered in another bill."
+msgstr "El folio fiscal %s ya está registrado en otra factura."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The fiscal folio %s is in a cancelled bill."
+msgstr "El folio fiscal %s está en una factura cancelada."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The purchase order line %(line)s has nothing left to bill for the CFDI "
+"%(uuid)s."
+msgstr ""
+"A la línea de orden de compra %(line)s ya no le queda nada por facturar para"
+" el CFDI %(uuid)s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "The purchase orders %s have nothing left to bill."
+msgstr "Las órdenes de compra %s no tienen nada pendiente por facturar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"The quantity matched of the concept '%(concept)s' (%(quantity)s) exceeds its"
+" quantity in the CFDI (%(cfdi)s)."
+msgstr ""
+"La cantidad conciliada del concepto '%(concept)s' (%(quantity)s) excede su "
+"cantidad en el CFDI (%(cfdi)s)."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"The quantity to bill of '%(line)s' (%(quantity)s %(uom)s) exceeds its "
+"quantity pending to bill (%(limit)s %(uom)s)."
+msgstr ""
+"La cantidad a facturar de '%(line)s' (%(quantity)s %(uom)s) excede su "
+"cantidad pendiente por facturar (%(limit)s %(uom)s)."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_purchase_match.py:0
+msgid ""
+"The quantity to credit of '%(line)s' (%(quantity)s %(uom)s) exceeds its "
+"billed quantity (%(limit)s %(uom)s)."
+msgstr ""
+"La cantidad a acreditar de '%(line)s' (%(quantity)s %(uom)s) excede su "
+"cantidad facturada (%(limit)s %(uom)s)."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/wizards/l10n_mx_sat_bill_cancel.py:0
+msgid ""
+"The status of the CFDI %(uuid)s could not be checked in the SAT; its last "
+"known status is: %(status)s."
+msgstr ""
+"No se pudo consultar el estado del CFDI %(uuid)s en el SAT; su último estado"
+" conocido es: %(status)s."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/account_move.py:0
+msgid ""
+"The status of the CFDI %s could not be checked in the SAT; it was cancelled "
+"the last time it was checked."
+msgstr ""
+"No se pudo consultar el estado del CFDI %s en el SAT; estaba cancelado la "
+"última vez que se consultó."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid ""
+"The total of %(bill)s (%(total)s) differs from the total of the CFDI "
+"(%(cfdi)s). Link it anyway?"
+msgstr ""
+"El total de %(bill)s (%(total)s) difiere del total del CFDI (%(cfdi)s). "
+"¿Vincularla de todos modos?"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The total of %(move)s (%(bill)s) differs from the total of the CFDI %(uuid)s"
+" (%(cfdi)s) by more than the tolerance."
+msgstr ""
+"El total de %(move)s (%(bill)s) difiere del total del CFDI %(uuid)s "
+"(%(cfdi)s) en más de la tolerancia."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The total of the bill (%(bill)s) differs from the total of the CFDI %(uuid)s"
+" (%(cfdi)s). Review the quantities and taxes before posting it."
+msgstr ""
+"El total de la factura (%(bill)s) difiere del total del CFDI %(uuid)s "
+"(%(cfdi)s). Revisa las cantidades y los impuestos antes de confirmarla."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "The unit %(cfdi)s does not convert to %(order)s"
+msgstr "La unidad %(cfdi)s no se convierte a %(order)s"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid ""
+"The unit of the CFDI does not convert to the unit of the purchase order "
+"line: %s. The bill will take the quantity and the price of the CFDI in the "
+"unit of the purchase order line. Match anyway?"
+msgstr ""
+"La unidad del CFDI no se convierte a la unidad de la línea de OC: %s. La "
+"factura tomará la cantidad y el precio del CFDI en la unidad de la línea de "
+"OC. ¿Conciliar de todos modos?"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_mismatch
+msgid ""
+"The unit price of the CFDI differs from the one of the purchase order line "
+"by more than the price tolerance of the company."
+msgstr ""
+"El precio unitario del CFDI difiere del de la línea de la orden de compra en"
+" más de la tolerancia de precio de la compañía."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"The unit price of the CFDI differs from the purchase order: %s. The bill "
+"takes the price of the CFDI."
+msgstr ""
+"El precio unitario del CFDI difiere de la orden de compra: %s. La factura "
+"toma el precio del CFDI."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "The vendor has no bill of this type without CFDI."
+msgstr "El proveedor no tiene facturas de este tipo sin CFDI."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "The vendor has no purchase order line this CFDI can take."
+msgstr "El proveedor no tiene líneas de OC que este CFDI pueda tomar."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid ""
+"There are no matches yet. Choose one or several concepts and one or several "
+"purchase order lines and click Match, or click Suggest matches. The "
+"suggestions come checked and you can uncheck the ones that do not apply; "
+"unchecking a concept or a line already matched undoes its matches."
+msgstr ""
+"Aún no hay líneas conciliadas. Marca uno o varios conceptos y una o varias "
+"líneas de OC y haz clic en Conciliar, o usa Sugerir conciliación. Las "
+"sugerencias llegan marcadas y puedes desmarcar las que no apliquen; "
+"desmarcar un concepto o una línea ya conciliados deshace su conciliación."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"There is no vendor with the RFC %s: create it to reconcile its CFDIs with "
+"purchase orders."
+msgstr ""
+"No hay un proveedor con el RFC %s: créalo para conciliar sus CFDIs con "
+"órdenes de compra."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid ""
+"This CFDI cannot be billed, e.g. its fiscal folio is already in another "
+"bill."
+msgstr ""
+"Este CFDI no se puede facturar, p. ej. su folio fiscal ya está en otra "
+"factura."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Total"
+msgstr "Total"
+
+#. module: l10n_mx_sat_purchase
+#: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
+msgid "Total tolerance"
+msgstr "Tolerancia de total"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_bill_cancel__unchecked_document_ids
+msgid "Unchecked CFDIs"
+msgstr "CFDIs no consultados"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Undo the matches of %s"
+msgstr "Deshacer la conciliación de %s"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__unit_name
+msgid "Unit"
+msgstr "Unidad"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__price_unit
+msgid "Unit Price"
+msgstr "Precio unitario"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__uom_id
+msgid "Unit of Measure"
+msgstr "Unidad de medida"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__uom_id
+msgid "Unit of measure of the SAT unit of the concept."
+msgstr "Unidad de medida de la clave de unidad del SAT del concepto."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Unit price"
+msgstr "P.U."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Unit price of the CFDI %(cfdi)s ≠ purchase order %(order)s"
+msgstr "P.U. CFDI %(cfdi)s ≠ OC %(order)s"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_l10n_mx_sat_purchase_match__price_unit
+msgid ""
+"Unit price of the CFDI in the unit of the purchase order line: the price of "
+"the bill line."
+msgstr ""
+"Precio unitario del CFDI en la unidad de la línea de la orden de compra: el "
+"precio de la línea de la factura."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Units that do not convert"
+msgstr "Unidades que no se convierten"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Vendor"
+msgstr "Proveedor"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__no_identificacion
+msgid "Vendor Code"
+msgstr "Código del proveedor"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document__vendor_bill_id
+msgid "Vendor bill"
+msgstr "Factura de proveedor"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid ""
+"What is pending to bill of %(orders)s (%(amount)s) differs from the total of"
+" the CFDI %(uuid)s (%(cfdi)s) by more than the tolerance of %(tolerance)s: "
+"choose other purchase orders or match the CFDI by lines."
+msgstr ""
+"Lo pendiente por facturar de %(orders)s (%(amount)s) difiere del total del "
+"CFDI %(uuid)s (%(cfdi)s) en más de la tolerancia de %(tolerance)s: elige "
+"otras órdenes de compra o concilia el CFDI por líneas."
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_company__l10n_mx_sat_purchase_learn_vendor_code
+#: model:ir.model.fields,help:l10n_mx_sat_purchase.field_res_config_settings__l10n_mx_sat_purchase_learn_vendor_code
+msgid ""
+"When a CFDI is billed, keep the code of each concept in the vendor pricelist"
+" of the product of its purchase order line, so the next CFDI with that code "
+"is suggested alone."
+msgstr ""
+"Al facturar un CFDI, guarda el código de cada concepto en la lista de "
+"precios del proveedor del producto de su línea de orden de compra, para que "
+"el siguiente CFDI con ese código se sugiera solo."
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Whole CFDI against POs"
+msgstr "CFDI completo contra OCs"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Whole CFDI → draft bill"
+msgstr "CFDI completo → borrador de factura"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.esm.js:0
+msgid "Without PO"
+msgstr "Sin OC"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields,field_description:l10n_mx_sat_purchase.field_l10n_mx_sat_document_concept__no_purchase
+msgid "Without Purchase Order"
+msgstr "Sin orden de compra"
+
+#. module: l10n_mx_sat_purchase
+#: model:ir.model.fields.selection,name:l10n_mx_sat_purchase.selection__l10n_mx_sat_document_concept__match_state__no_purchase
+msgid "Without purchase order"
+msgstr "Sin orden de compra"
+
+#. module: l10n_mx_sat_purchase
+#. odoo-python
+#: code:addons/l10n_mx_sat_purchase/models/l10n_mx_sat_document.py:0
+msgid "quota %s"
+msgstr "cuota %s"
