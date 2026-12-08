@@ -8,6 +8,7 @@ from lxml.etree import QName
 _logger = logging.getLogger(__name__)
 
 try:
+    from satcfdi.exceptions import ResponseError
     from satcfdi.models import Signer
     from satcfdi.pacs.sat import (
         SAT,
@@ -17,6 +18,9 @@ try:
 
 except ImportError as err:
     _logger.debug(err)
+
+    class ResponseError(Exception):
+        """Placeholder so callers can catch it without satcfdi."""
 
     class _MissingSatcfdi:
         """Placeholder so tests can patch Signer/SAT without AttributeError."""
@@ -183,8 +187,13 @@ class SatClient:
         )(package_id)
         return self._normalize_download_response(response, paquete)
 
-    def validate_cfdi(self, issuer_rfc, receiver_rfc, total, uuid):
-        """Validate a CFDI status against the SAT public consulta endpoint."""
+    @staticmethod
+    def validate_cfdi(issuer_rfc, receiver_rfc, total, uuid):
+        """Validate a CFDI status against the SAT public consulta endpoint.
+
+        The service is public: it needs no FIEL, so it can be called on the
+        class (``SatClient.validate_cfdi(...)``).
+        """
         template = (
             '<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/" '
             'xmlns:tem="http://tempuri.org/"><Body><tem:Consulta>'
@@ -193,7 +202,7 @@ class SatClient:
             "</tem:expresionImpresa></tem:Consulta></Body></Envelope>"
         )
         host = "https://consultaqr.facturaelectronica.sat.gob.mx"
-        xml = self._sat._request(
+        xml = SAT()._request(
             soap_url=f"{host}/ConsultaCFDIService.svc",
             data=template,
             soap_action="http://tempuri.org/IConsultaCFDIService/Consulta",
