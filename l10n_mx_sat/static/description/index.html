@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
-<title>Mexico - SAT Connection</title>
+<title>README.rst</title>
 <style type="text/css">
 
 /*
@@ -478,14 +478,18 @@ download requests for each enabled company and for each enabled flow.</p>
 <div class="section" id="manual-review">
 <h3>Manual review</h3>
 <p>Open <strong>SAT &gt; Documents</strong> to browse downloaded CFDIs and retenciones. Use
-filters for company, SAT status, direction, and document type.</p>
+filters for company, SAT status, direction, and document type. On a
+CFDI, <strong>Refresh SAT status</strong> asks the SAT public service
+(ConsultaCFDIService, no FIEL needed) for its current status.</p>
 <p>Open <strong>SAT &gt; Download Requests</strong> to monitor request states, packages,
 and errors.</p>
 </div>
 <div class="section" id="downstream-modules">
 <h3>Downstream modules</h3>
 <p>Other modules should read from <tt class="docutils literal">l10n_mx_sat.document</tt> instead of
-calling SAT web services directly.</p>
+calling SAT web services directly. To check the status of a CFDI that
+was not downloaded, call
+<tt class="docutils literal">SatClient.validate_cfdi(issuer_rfc, receiver_rfc, total, uuid)</tt>.</p>
 </div>
 <div class="section" id="metadata-1">
 <h3>Metadata</h3>
@@ -493,6 +497,14 @@ calling SAT web services directly.</p>
 Use XML downloads for document storage and wait for the future metadata
 refresh logic before expecting SAT status updates from metadata files.</p>
 </div>
+</div>
+<div class="section" id="known-issues-roadmap">
+<h2>Known issues / Roadmap</h2>
+<ul class="simple">
+<li>satcfdi sends the SAT requests without a timeout: a SAT outage can
+keep <strong>Refresh SAT status</strong> (and the downloads) waiting until the
+connection drops.</li>
+</ul>
 </div>
 <div class="section" id="bug-tracker">
 <h2>Bug Tracker</h2>
