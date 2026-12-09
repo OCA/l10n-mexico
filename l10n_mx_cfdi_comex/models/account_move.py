@@ -84,10 +84,18 @@ class AccountMove(models.Model):
 
     def _l10n_mx_cfdi_invoice_exportacion_complemento(self):
         self.ensure_one()
+        exportacion, complemento = (
+            super()._l10n_mx_cfdi_invoice_exportacion_complemento()
+        )
         if not self.l10n_mx_cfdi_cce_enabled:
-            return super()._l10n_mx_cfdi_invoice_exportacion_complemento()
+            return exportacion, complemento
         self._l10n_mx_cfdi_cce_validate()
-        return "02", cce_builder.build_comercio_exterior_from_invoice(self)
+        cce = cce_builder.build_comercio_exterior_from_invoice(self)
+        if complemento is None:
+            return "02", cce
+        # Keep the complements of other modules (e.g. Carta Porte) next to the CCE
+        others = complemento if isinstance(complemento, list | tuple) else [complemento]
+        return "02", [*others, cce]
 
     def _l10n_mx_cfdi_cce_validate(self):
         """Raise UserError when required CCE fields are missing."""
