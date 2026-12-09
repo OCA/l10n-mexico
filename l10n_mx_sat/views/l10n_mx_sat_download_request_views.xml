@@ -89,6 +89,7 @@
                             <field name="document_count" />
                             <field name="request_fingerprint" />
                             <field name="next_process_at" />
+                            <field name="retry_count" />
                             <field name="can_retry" invisible="1" />
                         </group>
                     </group>
