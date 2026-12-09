@@ -275,6 +275,35 @@ class TestAccountPaymentRegisterWizard(CFDIAccountTestCommon):
         payments = register._create_payments()
         self.assertEqual(payments.payment_form_id, payment_form)
 
+    def test_register_payment_without_payment_form(self):
+        """A payment without a CFDI (e.g. of a vendor bill) needs no Forma de pago."""
+        bill = self._create_cfdi_invoice(move_type="in_invoice", cfdi_required=False)
+        bill.action_post()
+        payments = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=bill.ids)
+            .create({})
+            ._create_payments()
+        )
+        self.assertFalse(payments.payment_form_id)
+        self.assertEqual(bill.payment_state, "paid")
+
+    def test_ppd_payment_requires_payment_form(self):
+        """The REP of a PPD invoice cannot take the invoice's Forma de pago 99."""
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id,
+                payment_form_id=self.env.ref("l10n_mx_catalogs.c_forma_pago_99").id,
+            )
+        )
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({})
+        )
+        with self.assertRaisesRegex(UserError, "PPD"):
+            register._create_payments()
+
     def test_partial_payment_blocked_for_pue_cfdi(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
         register = (
