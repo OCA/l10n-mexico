@@ -70,6 +70,11 @@ stored on Cefidia, so in the Cefidia account:
 Go to **CFDI > Series** and define the series prefix and next folio when your
 company uses controlled series/folios.
 
+When one company stamps for several issuers, set the **Emisor** on a series
+so that only that issuer uses it and keeps its own folios. Series without an
+issuer are shared by every issuer that has no series of its own. The check
+for a repeated serie and folio is done per issuer.
+
 ## 6. Finkok cancel (company FIEL)
 
 For cancellation with PACs that require a signer (for example Finkok), install

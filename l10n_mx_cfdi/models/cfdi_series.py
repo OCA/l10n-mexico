@@ -7,6 +7,13 @@ class CFDISeries(models.Model):
     _description = "CFDI Series"
 
     code = fields.Char(copy=False)
+    issuer_id = fields.Many2one(
+        "l10n_mx_cfdi.issuer",
+        string="Emisor",
+        ondelete="restrict",
+        help="Issuer that numbers its CFDI with this series. Leave it empty to "
+        "share the series with every issuer that has no series of its own.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):

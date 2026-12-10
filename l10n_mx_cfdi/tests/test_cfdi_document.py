@@ -577,6 +577,65 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertEqual(out["serie"], "Z")
         self.assertTrue(out["folio"])
 
+    def _create_series(self, prefix, code="INV", issuer=False):
+        return self.env["l10n_mx_cfdi.series"].create(
+            {
+                "name": f"Series {prefix}",
+                "code": code,
+                "prefix": prefix,
+                "padding": 3,
+                "implementation": "no_gap",
+                "issuer_id": issuer and issuer.id,
+            }
+        )
+
+    def test_prepare_serie_folio_per_issuer(self):
+        self.env["l10n_mx_cfdi.series"].search([]).unlink()
+        other_issuer = self._create_cfdi_issuer(self.service)
+        shared_issuer = self._create_cfdi_issuer(self.service)
+        self._create_series("A", issuer=self.issuer)
+        self._create_series("B", issuer=other_issuer)
+        self._create_series("S")
+        self._create_series("SP", code="PAG")
+        Document = self.env["l10n_mx_cfdi.document"]
+
+        def next_name(issuer, doc_type="I"):
+            vals = Document._prepare_serie_folio_vals(
+                {"type": doc_type, "issuer_id": issuer.id}
+            )
+            return f"{vals['serie']}-{vals['folio']}"
+
+        # Each issuer numbers its CFDI with its own series and folios.
+        self.assertEqual(next_name(self.issuer), "A-1")
+        self.assertEqual(next_name(self.issuer), "A-2")
+        self.assertEqual(next_name(other_issuer), "B-1")
+        # Any series of the issuer wins over a shared series, even one whose
+        # code matches the document type.
+        self.assertEqual(next_name(other_issuer, "P"), "B-2")
+        # Issuers without series of their own use the shared series.
+        self.assertEqual(next_name(shared_issuer), "S-1")
+        # Documents without issuer never take an issuer's series.
+        vals = Document._prepare_serie_folio_vals({"type": "I"})
+        self.assertEqual(vals["serie"], "S")
+
+    def test_prepare_serie_folio_ignores_other_issuer_series(self):
+        self.env["l10n_mx_cfdi.series"].search([]).unlink()
+        other_issuer = self._create_cfdi_issuer(self.service)
+        self._create_series("B", issuer=other_issuer)
+        vals = {"type": "I", "issuer_id": self.issuer.id}
+        out = self.env["l10n_mx_cfdi.document"]._prepare_serie_folio_vals(dict(vals))
+        self.assertEqual(out, vals)
+
+    def test_publish_same_serie_folio_other_issuer(self):
+        other_issuer = self._create_cfdi_issuer(self.service)
+        with patch.object(
+            type(self.service), "create_cfdi", return_value=ACTIVE_CFDI_RESPONSE
+        ):
+            self._create_document().publish({})
+            second = self._create_document(issuer_id=other_issuer.id)
+            second.publish({})
+        self.assertEqual(second.state, "published")
+
 
 class TestCFDIDocumentRelation(CFDITestMixin, TransactionCase):
     @classmethod

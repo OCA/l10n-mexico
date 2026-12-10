@@ -450,15 +450,25 @@ class Document(models.Model):
         Facturama Multiemisor requires Folio. Empty serie+folio also made the
         uniqueness check in ``publish`` treat every subsequent CFDI as a
         duplicate of the first published blank-folio document.
+
+        Series of the document issuer win over shared series (without issuer),
+        so each issuer keeps its own folios; series of other issuers are never
+        used.
         """
         if vals.get("folio"):
             return vals
         Series = self.env["l10n_mx_cfdi.series"]
         codes = self._series_codes_for_type(vals.get("type"))
-        series = Series.search([("code", "in", codes)], limit=1) if codes else Series
-        if not series:
-            series = Series.search([], limit=1)
-        if not series:
+        issuer_domains = [[("issuer_id", "=", False)]]
+        if vals.get("issuer_id"):
+            issuer_domains.insert(0, [("issuer_id", "=", vals["issuer_id"])])
+        for domain in issuer_domains:
+            series = Series.search(
+                domain + [("code", "in", codes)], limit=1
+            ) or Series.search(domain, limit=1)
+            if series:
+                break
+        else:
             return vals
         vals.setdefault("serie", series.prefix or series.code or False)
         full = series.next_by_id()
@@ -482,11 +492,13 @@ class Document(models.Model):
 
             # Only enforce uniqueness when serie/folio are actually set.
             # Blank+blank matched every published CFDI and blocked E/P/T after I.
+            # Each issuer (RFC) has its own serie/folio space.
             if entry.serie or entry.folio:
                 similar_certificates_count = self.search_count(
                     [
                         ("serie", "=", entry.serie),
                         ("folio", "=", entry.folio),
+                        ("issuer_id", "=", entry.issuer_id.id),
                         ("state", "=", "published"),
                         ("id", "!=", entry.id),
                     ],
