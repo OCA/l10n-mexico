@@ -22,7 +22,7 @@ class TestContact(TransactionCase):
     def test_import_csf_pdf_file(self):
         generated_file = os.path.join("l10n_mx_res_partner_csf", "tests", "demo.pdf")
         generated_file = tools.misc.file_open(generated_file, "rb")
-        data = base64.encodebytes(generated_file.read())
+        data = base64.b64encode(generated_file.read()).decode()
 
         record1 = self.import_obj.with_context(active_id=self.partner.id).create(
             {"file": data, "file_name": "demo.pdf"}
@@ -43,7 +43,12 @@ class TestContact(TransactionCase):
         record_csf = (
             self.env[action.get("res_model")]
             .with_context(active_id=self.partner.id)
-            .create({"file": "fake_data", "file_name": "demo.txt"})
+            .create(
+                {
+                    "file": base64.b64encode(b"fake_data").decode(),
+                    "file_name": "demo.txt",
+                }
+            )
         )
         with self.assertRaises(UserError):
             record_csf.upload_csf()

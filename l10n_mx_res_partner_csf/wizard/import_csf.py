@@ -1,6 +1,4 @@
-import base64
 import logging
-import tempfile
 
 from odoo import fields, models
 from odoo.exceptions import UserError
@@ -24,7 +22,7 @@ class ImportCSF(models.TransientModel):
         self.env["ir.attachment"].create(
             {
                 "name": self.file_name,
-                "datas": self.file,
+                "raw": self.file.content,
                 "res_model": "res.partner",
                 "res_id": self.env.context.get("active_id"),
             }
@@ -32,13 +30,9 @@ class ImportCSF(models.TransientModel):
 
     def upload_csf(self):
         partner_obj = self.env["res.partner"]
-        temp_path = tempfile.gettempdir()
-        file_data = base64.decodebytes(self.file)
-        fp = open(temp_path + "/csf.pdf", "wb+")
-        fp.write(file_data)
-        fp.close()
         try:
-            text = extract_text(temp_path + "/csf.pdf")
+            with self.file.open() as pdf:
+                text = extract_text(pdf)
         except Exception as e:
             raise UserError(
                 self.env._("Uploaded file is not in PDF format (%s).", e)
