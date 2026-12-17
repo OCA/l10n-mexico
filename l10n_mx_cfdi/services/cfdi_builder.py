@@ -47,13 +47,16 @@ def build_concepto_impuestos(taxes: list[dict] | None):
     traslados = []
     retenciones = []
     for tax in taxes:
+        tipo_factor = tax.get("FactorType") or "Tasa"
         payload = {
             "impuesto": tax_code_from_name(tax.get("Name")),
-            "tipo_factor": "Tasa",
-            "tasa_o_cuota": _dec_tasa(tax.get("Rate")),
+            "tipo_factor": tipo_factor,
             "base": _dec(tax.get("Base")),
-            "importe": _dec(tax.get("Total")),
         }
+        # An exempt tax has neither rate nor amount.
+        if tipo_factor != "Exento":
+            payload["tasa_o_cuota"] = _dec_tasa(tax.get("Rate"))
+            payload["importe"] = _dec(tax.get("Total"))
         if tax.get("IsRetention"):
             retenciones.append(cfdi40.Retencion(**payload))
         else:

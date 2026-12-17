@@ -48,6 +48,24 @@ class TestCFDIBuilder(TransactionCase):
         self.assertTrue(traslados)
         self.assertTrue(retenciones)
 
+    def test_build_concepto_impuestos_exento(self):
+        impuestos = cfdi_builder.build_concepto_impuestos(
+            [
+                {
+                    "Name": "IVA",
+                    "FactorType": "Exento",
+                    "Rate": 0.0,
+                    "Base": 100,
+                    "Total": 0,
+                    "IsRetention": False,
+                }
+            ]
+        )
+        traslado = impuestos["Traslados"][0]
+        self.assertEqual(traslado["TipoFactor"], "Exento")
+        self.assertIsNone(traslado.get("TasaOCuota"))
+        self.assertIsNone(traslado.get("Importe"))
+
     def test_build_concepto_impuestos_getattr_fallback(self):
         """Exercise getattr fallback when impuestos has no mapping API."""
         taxes = [
