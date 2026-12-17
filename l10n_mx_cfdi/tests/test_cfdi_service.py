@@ -27,8 +27,8 @@ class TestCFDIService(TransactionCase):
                 "vat": "EKU9003173C9",
                 "fiscal_name": "Issuer SA",
                 "tax_regime": cls.env.ref("l10n_mx_catalogs.c_regimen_fiscal_601").id,
-                "certificate_file": b"Y2VydA==",
-                "key_file": b"a2V5",
+                "certificate_file": "Y2VydA==",
+                "key_file": "a2V5",
                 "key_password": "password",
                 "service_id": cls.cfdi_service.id,
             }
@@ -169,9 +169,11 @@ class TestCFDIService(TransactionCase):
     def test_create_cfdi_error(self):
         mock_pac = MagicMock()
         mock_pac.issue.side_effect = RuntimeError("PAC down")
-        with patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac):
-            with self.assertRaises(UserError):
-                self.cfdi_service.create_cfdi(MagicMock(), issuer=self.issuer)
+        with (
+            patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac),
+            self.assertRaises(UserError),
+        ):
+            self.cfdi_service.create_cfdi(MagicMock(), issuer=self.issuer)
 
     def test_cancel_unsupported_provider(self):
         self.cfdi_service.provider = "mysuite"

@@ -30,7 +30,8 @@ def _parse_fecha(value) -> datetime | None:
     text = str(value)
     for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
         try:
-            return datetime.strptime(text, fmt)
+            # CFDI dates are naive local times, as the SAT defines them
+            return datetime.strptime(text, fmt)  # noqa: DTZ007
         except ValueError:
             continue
     return None

@@ -284,8 +284,8 @@ class TestCefidiaService(TransactionCase):
                 "vat": "EKU9003173C9",
                 "fiscal_name": "Issuer SA",
                 "tax_regime": cls.env.ref("l10n_mx_catalogs.c_regimen_fiscal_601").id,
-                "certificate_file": b"Y2VydA==",
-                "key_file": b"a2V5",
+                "certificate_file": "Y2VydA==",
+                "key_file": "a2V5",
                 "key_password": "password",
                 "service_id": cls.service.id,
             }
@@ -346,11 +346,11 @@ class TestCefidiaService(TransactionCase):
             {"name": "Finkok", "provider": "finkok"}
         )
         issuer = self.issuer.copy({"service_id": finkok.id, "registered": False})
-        issuer.certificate_file = b"Y2VydA=="
+        issuer.certificate_file = "Y2VydA=="
         self.assertTrue(issuer.pac_requires_registration)
         self.assertFalse(issuer.registered)
         issuer.registered = True
-        issuer.key_file = b"bmV3"
+        issuer.key_file = "bmV3"
         self.assertTrue(issuer.registered)
 
     def test_create_cfdi_seals_locally_and_stamps(self):

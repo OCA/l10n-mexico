@@ -1,4 +1,4 @@
-from base64 import b64encode
+from odoo.tools.binary import BinaryBytes
 
 # Normalized create_cfdi() result used by tests that mock the PAC boundary.
 ACTIVE_CFDI_RESPONSE = {
@@ -15,7 +15,7 @@ ACTIVE_CFDI_RESPONSE = {
         b'xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" '
         b'UUID="11111111-1111-1111-1111-111111111111" '
         b'SelloSAT="sat-sign" NoCertificadoSAT="SATCERT" '
-        b'RfcProvCertif="RFC123456" FechaTimbrado="2024-01-01T13:00:00"/>'
+        b'RfcProvCertif="EKU9003173C9" FechaTimbrado="2024-01-01T13:00:00"/>'
         b"</cfdi:Complemento></cfdi:Comprobante>"
     ),
     "pdf": None,
@@ -31,7 +31,7 @@ ACTIVE_CFDI_RESPONSE = {
                 "CfdiSign": "A" * 100,
                 "SatSign": "sat-sign",
                 "SatCertNumber": "SATCERT",
-                "RfcProvCertif": "RFC123456",
+                "RfcProvCertif": "EKU9003173C9",
                 "Date": "2024-01-01T13:00:00",
             }
         },
@@ -57,12 +57,12 @@ class CFDITestMixin:
         return cls.env["l10n_mx_cfdi.issuer"].create(
             {
                 "name": "Test Issuer",
-                "vat": "RFC123456",
+                "vat": "EKU9003173C9",
                 "fiscal_name": "Issuer SA de CV",
                 "logo_url": "https://example.com/logo.png",
                 "tax_regime": cls.env.ref("l10n_mx_catalogs.c_regimen_fiscal_616").id,
-                "certificate_file": b64encode(b"certificate"),
-                "key_file": b64encode(b"key"),
+                "certificate_file": BinaryBytes(b"certificate"),
+                "key_file": BinaryBytes(b"key"),
                 "key_password": "password",
                 "service_id": service.id,
             }

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from odoo.tests.common import TransactionCase, mute_logger
+from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_normalize
 
@@ -17,7 +18,7 @@ SAMPLE_STAMPED_XML = (
     b'xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" '
     b'UUID="11111111-1111-1111-1111-111111111111" '
     b'SelloSAT="sat-sign" NoCertificadoSAT="SATCERT" '
-    b'RfcProvCertif="RFC123456" FechaTimbrado="2024-01-01T13:00:00"/>'
+    b'RfcProvCertif="EKU9003173C9" FechaTimbrado="2024-01-01T13:00:00"/>'
     b"</cfdi:Complemento></cfdi:Comprobante>"
 )
 
@@ -192,6 +193,9 @@ class TestCFDINormalize(TransactionCase):
 
     def test_decode_binary_field_variants(self):
         self.assertEqual(cfdi_normalize.decode_binary_field(None), b"")
+        self.assertEqual(
+            cfdi_normalize.decode_binary_field(BinaryBytes(b"raw")), b"raw"
+        )
         raw = b"hello"
         encoded = base64.b64encode(raw)
         self.assertEqual(cfdi_normalize.decode_binary_field(encoded), raw)

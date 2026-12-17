@@ -26,7 +26,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 from satcfdi.cfdi import CFDI
@@ -269,7 +269,8 @@ def _parse_payload_date(value) -> datetime | None:
     text = str(value).strip().replace("T", " ").replace("Z", "")
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d"):
         try:
-            return datetime.strptime(text[:26], fmt)
+            # CFDI dates are naive local times, as the SAT defines them
+            return datetime.strptime(text[:26], fmt)  # noqa: DTZ007
         except ValueError:
             continue
     return None
@@ -282,7 +283,7 @@ def _mexico_city_now_naive() -> datetime:
 
         return datetime.now(ZoneInfo("America/Mexico_City")).replace(tzinfo=None)
     except Exception:  # noqa: BLE001 - last-resort UTC-aware conversion
-        return datetime.utcnow()
+        return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _mexico_now_naive(cfdi=None) -> datetime:

@@ -11,9 +11,5 @@ class Partner(models.Model):
     )
 
     cfdi_use_id = fields.Many2one("l10n_mx_catalogs.c_uso_cfdi", string="CFDI Usage")
-    payment_method_id = fields.Many2one(
-        "l10n_mx_catalogs.c_metodo_pago", string="Payment Method"
-    )
-    payment_form_id = fields.Many2one(
-        "l10n_mx_catalogs.c_forma_pago", string="Payment Form"
-    )
+    payment_method_id = fields.Many2one("l10n_mx_catalogs.c_metodo_pago")
+    payment_form_id = fields.Many2one("l10n_mx_catalogs.c_forma_pago")

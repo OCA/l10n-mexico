@@ -13,7 +13,7 @@ class CFDIIssuer(models.Model):
 
     _name = "l10n_mx_cfdi.issuer"
     _description = "Emisor"
-    _inherits = {"res.partner": "partner_id"}
+    _inherits = {"res.partner": "partner_id"}  # noqa: RUF012
 
     partner_id = fields.Many2one(
         "res.partner", delegate=True, ondelete="cascade", required=True

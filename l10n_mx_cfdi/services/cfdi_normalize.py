@@ -10,6 +10,8 @@ from lxml import etree
 from satcfdi.cfdi import CFDI
 from satcfdi.pacs import Document as PacDocument
 
+from odoo.tools.binary import BinaryValue
+
 _logger = logging.getLogger(__name__)
 
 TFD_NS = "http://www.sat.gob.mx/TimbreFiscalDigital"
@@ -155,13 +157,18 @@ def normalize_pac_document(document: PacDocument) -> dict[str, Any]:
 
 
 def decode_binary_field(value) -> bytes:
-    """Decode an Odoo Binary field (base64 str/bytes) to raw bytes."""
-    if value is None:
+    """Return the raw bytes of an Odoo Binary field value.
+
+    Binary fields hold a ``BinaryValue``; base64 str/bytes are accepted as well.
+    """
+    if not value:
         return b""
+    if isinstance(value, BinaryValue):
+        return value.content
     if isinstance(value, bytes):
         try:
             return base64.b64decode(value, validate=True)
-        except Exception:
+        except ValueError:
             return value
     if isinstance(value, str):
         return base64.b64decode(value)
