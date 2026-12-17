@@ -1,5 +1,5 @@
 from odoo import api, fields, models
-from odoo.tools.float_utils import float_is_zero, float_round, json_float_round
+from odoo.tools.float_utils import json_float_round
 
 
 class AccountMoveLine(models.Model):
@@ -25,10 +25,20 @@ class AccountMoveLine(models.Model):
         "price_unit",
         "quantity",
         "discount",
+        "tax_ids",
     )
     def _compute_cfdi_fields(self):
+        lines_amounts = {}
+        for move in self.move_id:
+            lines_amounts.update(move._l10n_mx_cfdi_lines_amounts())
         for line in self:
-            line._gater_cfdi_item_data()
+            amounts = lines_amounts.get(line.id)
+            if not amounts:
+                line.cfdi_subtotal = line.cfdi_discount = line.cfdi_price_unit = 0.0
+                continue
+            line.cfdi_subtotal = amounts["gross"]
+            line.cfdi_discount = amounts["gross"] - amounts["net"]
+            line.cfdi_price_unit = amounts["unit_price"]
 
     def _l10n_mx_cfdi_description(self):
         """Description of the line for the CFDI, which the SAT requires.
@@ -45,138 +55,53 @@ class AccountMoveLine(models.Model):
         return f"{product_name}\n{label}"
 
     def _gater_cfdi_item_data(self):
+        """CFDI concept of this line, with the amounts Odoo accounts for it."""
         self.ensure_one()
-
-        res = {}
-        currency = self.currency_id.sudo()
-
-        # use product price decimal precision to round the price calculations
-        price_decimal_precision = self.env.ref("product.decimal_price").sudo().digits
-
-        # Compute 'Subtotal'.
-        line_discount_price_unit = self.price_unit
-
-        if hasattr(self, "discount_fixed"):
-            line_discount_price_unit -= self.discount_fixed
-
-        line_discount_price_unit = line_discount_price_unit * (
-            1 - self.discount / 100.0
-        )
-        # round the price unit to the currency precision to prevent
-        # differences between the invoice totals and the CFDI total
-        line_discount_price_unit = float_round(
-            line_discount_price_unit, precision_digits=price_decimal_precision
-        )
-
-        subtotal = self.quantity * line_discount_price_unit
-
-        # keep track of taxes included in price to subtract them later
-        # from the unit price as the CFDI specification doesn't support
-        # then
-        taxes_included = 0
+        lines_amounts = self.env.context.get("l10n_mx_cfdi_lines_amounts")
+        if lines_amounts is None:
+            lines_amounts = self.move_id._l10n_mx_cfdi_lines_amounts()
+        amounts = lines_amounts.get(self.id) or {
+            "unit_price": self.price_subtotal / (self.quantity or 1.0),
+            "gross": self.price_subtotal,
+            "net": self.price_subtotal,
+            "taxes": [],
+        }
+        decimals = self.currency_id.decimal_places
+        gross, net = amounts["gross"], amounts["net"]
 
         cfdi_taxes = []
-        if self.tax_ids:
-            # Compute taxes and adjust 'Subtotal' and 'Total'
-            taxes = self.tax_ids._origin.with_context(force_sign=1)
-            taxes_res = taxes.compute_all(
-                line_discount_price_unit,
-                quantity=self.quantity,
-                currency=self.currency_id,
-                product=self.product_id,
-                partner=self.partner_id,
-                is_refund=self.move_id.move_type in ("out_refund", "in_refund"),
-            )
-            res["Subtotal"] = taxes_res["total_excluded"]
-            res["Total"] = taxes_res["total_included"]
-
-            for computed_tax in taxes_res["taxes"]:
-                tax_id = self.env["account.tax"].browse(computed_tax["id"])
-                tax_rate = (
-                    tax_id.amount / 100
-                    if tax_id.amount_type == "percent"
-                    else tax_id.amount
-                )
-                is_retention = tax_id.extract_is_retention()
-                tax_rate = json_float_round(tax_rate, precision_digits=6)
-                tax_total = json_float_round(
-                    computed_tax["amount"], precision_digits=currency.decimal_places
-                )
-                tax_base = json_float_round(
-                    taxes_res["total_excluded"],
-                    precision_digits=currency.decimal_places,
-                )
-
-                # SAT requires positive retention taxes, but Odoo uses negative values.
-                if is_retention:
-                    tax_rate *= -1
-                    tax_total *= -1
-
-                cfdi_taxes.append(
-                    {
-                        "Name": tax_id.extract_l10n_mx_tax_code(),
-                        "Rate": tax_rate,
-                        "IsRetention": is_retention,
-                        "Base": tax_base,
-                        "Total": tax_total,
-                    }
-                )
-
-                if tax_id.price_include:
-                    taxes_included += tax_total
-
-        if cfdi_taxes:
-            res.update(
+        total = net
+        for tax_amounts in amounts["taxes"]:
+            tax = tax_amounts["tax"]
+            is_retention = tax.extract_is_retention()
+            rate = abs(tax.amount / 100 if tax.amount_type == "percent" else tax.amount)
+            amount = abs(tax_amounts["amount"])
+            total += -amount if is_retention else amount
+            cfdi_taxes.append(
                 {
-                    "Taxes": cfdi_taxes,
-                    "TaxObject": "02",  # 'Si objeto de impuesto'
+                    "Name": tax.extract_l10n_mx_tax_code(),
+                    "Rate": json_float_round(rate, 6),
+                    "IsRetention": is_retention,
+                    "Base": json_float_round(abs(tax_amounts["base"]), decimals),
+                    "Total": json_float_round(amount, decimals),
                 }
             )
-        else:
-            res["Total"] = res["Subtotal"] = subtotal
-            res["TaxObject"] = "01"
 
+        res = {
+            "Quantity": self.quantity,
+            "ProductCode": self.product_id.l10n_mx_cfdi_product_code_id.code,
+            "Description": self._l10n_mx_cfdi_description(),
+            "UnitCode": self.product_id.l10n_mx_cfdi_product_measurement_unit_id.code,
+            "UnitPrice": amounts["unit_price"],
+            "Subtotal": json_float_round(gross, decimals),
+            "Discount": json_float_round(gross - net, decimals),
+            "Total": json_float_round(total, decimals),
+            "TaxObject": "02" if cfdi_taxes else "01",  # 02: 'Si objeto de impuesto'
+        }
+        if cfdi_taxes:
+            res["Taxes"] = cfdi_taxes
         if self.product_id.default_code:
             res["IdentificationNumber"] = self.product_id.default_code
-        unit_included_taxes = taxes_included / (self.quantity or 1)
-        line_discount_price_unit -= unit_included_taxes
-        res.update(
-            {
-                "Quantity": self.quantity,
-                "ProductCode": self.product_id.l10n_mx_cfdi_product_code_id.code,
-                "Description": self._l10n_mx_cfdi_description(),
-                "UnitCode": (
-                    self.product_id.l10n_mx_cfdi_product_measurement_unit_id.code
-                ),
-            }
-        )
-
-        self._round_values_to_currency_precision(res)
-
-        # compute discount
-        expected_subtotal_wo_discount = line_discount_price_unit * self.quantity
-        discount = (
-            (self.price_unit * self.quantity)
-            - expected_subtotal_wo_discount
-            - taxes_included
-        )
-        if float_is_zero(discount, precision_digits=currency.decimal_places):
-            # ignore a difference below the currency precision
-            discount = 0
-
-        res["Discount"] = discount
-        res["Subtotal"] += discount
-
-        # recompute the unit price from the subtotal to avoid rounding
-        res["UnitPrice"] = res["Subtotal"] / (self.quantity or 1)
-
-        self._round_values_to_currency_precision(res)
-
-        # store the values to be used in the report
-        self.cfdi_subtotal = res["Subtotal"]
-        self.cfdi_discount = res["Discount"]
-        self.cfdi_price_unit = res["UnitPrice"]
-
         return res
 
     def _round_values_to_currency_precision(self, res, skip=None):

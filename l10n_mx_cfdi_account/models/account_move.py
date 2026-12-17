@@ -1,7 +1,8 @@
 import base64
 import logging
+from collections import defaultdict
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 
 from lxml import etree
 from satcfdi.create.cfd import cfdi40
@@ -628,15 +629,148 @@ class AccountMove(models.Model):
         """
         self.ensure_one()
 
+        lines_amounts = self._l10n_mx_cfdi_lines_amounts()
         cfdi_items_data = []
-        for line in self.line_ids:
-            if not line.product_id:
+        for line in self.invoice_line_ids:
+            if line.display_type != "product" or not line.product_id:
                 continue
 
-            cfdi_item_data = line._gater_cfdi_item_data()
+            cfdi_item_data = line.with_context(
+                l10n_mx_cfdi_lines_amounts=lines_amounts
+            )._gater_cfdi_item_data()
             cfdi_items_data.append(cfdi_item_data)
 
         return cfdi_items_data
+
+    def _l10n_mx_cfdi_lines_amounts(self):
+        """Amounts of each product line for its CFDI concept, as Odoo accounts them.
+
+        Recomputing them from a unit price rounded to 2 decimals made the CFDI
+        differ from the invoice by a few cents with discounts or price-included
+        taxes. They come from Odoo's tax engine instead, so the concepts add up
+        to the invoice, and each tax amount stays in the range the SAT accepts.
+
+        :return: ``{line id: {"unit_price", "gross", "net", "taxes"}}``, in the
+            invoice currency and without taxes: the unit price before the
+            discount (6 decimals), the amounts before and after it, and
+            ``taxes``, a list of ``{"tax", "base", "amount"}``.
+        """
+        self.ensure_one()
+        AccountTax = self.env["account.tax"]
+        company = self.company_id
+        currency = self.currency_id
+        lines = self.invoice_line_ids.filtered(
+            lambda line: line.display_type == "product"
+        )
+        base_lines = [
+            self._prepare_product_base_line_for_taxes_computation(line)
+            for line in lines
+        ]
+        AccountTax._add_tax_details_in_base_lines(base_lines, company)
+        AccountTax._round_base_lines_tax_details(base_lines, company)
+
+        # The same lines without their discount give the amount before it.
+        undiscounted_lines = []
+        for line in lines:
+            base_line = self._prepare_product_base_line_for_taxes_computation(line)
+            base_line["discount"] = 0.0
+            undiscounted_lines.append(base_line)
+        AccountTax._add_tax_details_in_base_lines(undiscounted_lines, company)
+        raw_gross_amounts = {
+            base_line["record"].id: base_line["tax_details"][
+                "raw_total_excluded_currency"
+            ]
+            for base_line in undiscounted_lines
+        }
+
+        lines_amounts = {}
+        entries_per_tax = defaultdict(list)
+        for base_line in base_lines:
+            line = base_line["record"]
+            tax_details = base_line["tax_details"]
+            net = currency.round(
+                tax_details["total_excluded_currency"]
+                + tax_details["delta_total_excluded_currency"]
+            )
+            taxes = []
+            for tax_data in tax_details["taxes_data"]:
+                entry = {
+                    "tax": tax_data["tax"],
+                    "base": tax_data["base_amount_currency"],
+                    "amount": tax_data["tax_amount_currency"],
+                }
+                taxes.append(entry)
+                entries_per_tax[tax_data["tax"]].append(entry)
+            raw_gross = raw_gross_amounts[line.id]
+            gross = max(currency.round(raw_gross), net) if line.discount else net
+            quantity = line.quantity or 1.0
+            # The concept amount is quantity x unit price, rounded half to even
+            # by satcfdi: keep the unit price of the line when it gives back the
+            # same amount.
+            unit_price = json_float_round(raw_gross / quantity, 6)
+            amount = (Decimal(str(quantity)) * Decimal(str(unit_price))).quantize(
+                Decimal(10) ** -currency.decimal_places, rounding=ROUND_HALF_EVEN
+            )
+            if currency.compare_amounts(float(amount), gross):
+                unit_price = json_float_round(gross / quantity, 6)
+            lines_amounts[line.id] = {
+                "unit_price": unit_price,
+                "gross": gross,
+                "net": net,
+                "taxes": taxes,
+            }
+
+        for tax, entries in entries_per_tax.items():
+            if tax.amount_type == "percent":
+                self._l10n_mx_cfdi_fit_tax_amounts(entries, tax.amount / 100, currency)
+        return lines_amounts
+
+    @api.model
+    def _l10n_mx_cfdi_fit_tax_amounts(self, entries, rate, currency):
+        """Keep each tax amount within the limits the SAT computes from its base.
+
+        The SAT accepts from (base - half a cent) x rate, truncated, to
+        (base + half a cent) x rate, rounded up. With 'round_globally', Odoo can
+        move the cent of the global rounding past them, so that cent goes to
+        another line of the same tax with room for it: the total does not change.
+
+        :param entries: the amounts of one tax in the lines of an invoice, as
+            dicts with its ``base`` and rounded ``amount``; ``amount`` is updated.
+        :param rate: the rate of the tax, as a fraction (0.16).
+        """
+        unit = Decimal(str(currency.rounding))
+        rate = abs(Decimal(str(rate)))
+        total = sum(entry["amount"] for entry in entries)
+        sign = -1 if total < 0 else 1
+        exact, low, high, cents = [], [], [], []
+        for entry in entries:
+            base = abs(Decimal(str(entry["base"])))
+            exact.append(base * rate / unit)
+            low.append(int(((base - unit / 2) * rate / unit).to_integral(ROUND_FLOOR)))
+            high.append(
+                int(((base + unit / 2) * rate / unit).to_integral(ROUND_CEILING))
+            )
+            amount = round(abs(entry["amount"]) / currency.rounding)
+            cents.append(min(max(amount, low[-1]), high[-1]))
+
+        delta = round(abs(total) / currency.rounding) - sum(cents)
+        if delta:
+            step = 1 if delta > 0 else -1
+            candidates = [
+                index
+                for index in range(len(entries))
+                if (
+                    cents[index] < high[index]
+                    if step > 0
+                    else cents[index] > low[index]
+                )
+            ]
+            # The lines closest to the next cent take it first.
+            candidates.sort(key=lambda index: (exact[index] - cents[index]) * step)
+            for index in candidates[::-1][: abs(delta)]:
+                cents[index] += step
+        for entry, value in zip(entries, cents, strict=True):
+            entry["amount"] = sign * currency.round(value * currency.rounding)
 
     def gater_invoice_cfdi_item_data(self, line):
         """Gather the data for a CFDI item.
@@ -717,20 +851,22 @@ class AccountMove(models.Model):
                         )
                     )
 
-                tax_rate = (
+                tax_rate = abs(
                     tax_id.amount / 100
                     if tax_id.amount_type == "percent"
                     else tax_id.amount
                 )
+                is_retention = tax_id.extract_is_retention()
+                key = (tax_code, is_retention)
 
-                if tax_code in total_taxes:
-                    total_taxes[tax_code]["Base"] += line.tax_base_amount
-                    total_taxes[tax_code]["Total"] += line.price_total
+                if key in total_taxes:
+                    total_taxes[key]["Base"] += line.tax_base_amount
+                    total_taxes[key]["Total"] += line.price_total
                 else:
-                    total_taxes[tax_code] = {
+                    total_taxes[key] = {
                         "Name": tax_code,
                         "Rate": tax_rate,
-                        "IsRetention": tax_id.extract_is_retention(),
+                        "IsRetention": is_retention,
                         "Base": line.tax_base_amount,
                         "Total": line.price_total,
                     }

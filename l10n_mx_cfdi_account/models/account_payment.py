@@ -417,7 +417,11 @@ class AccountPayment(models.Model):
         if not total_taxes:
             return payment_taxes
 
-        total_rate = sum(float(tax["Rate"] + 1) for tax in total_taxes)
+        # The amount paid is the base plus its taxes, minus its withholdings.
+        total_rate = 1 + sum(
+            -float(tax["Rate"]) if tax["IsRetention"] else float(tax["Rate"])
+            for tax in total_taxes
+        )
         base = amount_paid / total_rate
         for tax in total_taxes:
             payment_taxes.append(
