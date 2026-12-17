@@ -49,6 +49,7 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
         )
         # Name and rate of the Mexican chart of accounts
         cls.isr_withholding = create_tax("1.25% WH", -1.25, "isr")
+        cls.exempt = create_tax("Exento", 0.0, "iva", l10n_mx_factor_type="Exento")
 
     def _create_invoice(self, taxes, lines=LINES, rounding="round_globally"):
         self.company.tax_calculation_rounding_method = rounding
@@ -91,6 +92,8 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
             for tax in impuestos.get("Traslados", []) + impuestos.get(
                 "Retenciones", []
             ):
+                if tax["TipoFactor"] != "Tasa":
+                    continue
                 base, rate = tax["Base"], tax["TasaOCuota"]
                 low = ((base - CENT / 2) * rate).quantize(CENT, rounding=ROUND_DOWN)
                 high = ((base + CENT / 2) * rate).quantize(CENT, rounding=ROUND_CEILING)
@@ -132,6 +135,33 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
             [("001", Decimal("0.012500"), Decimal("12.50"))],
         )
         self.assertEqual([t["Impuesto"] for t in impuestos["Traslados"]], ["002"])
+
+    def test_exempt_tax(self):
+        invoice = self._create_invoice(self.exempt, lines=[(2, 50.0, 0.0)])
+        invoice.invoice_line_ids = [
+            (
+                0,
+                0,
+                {
+                    "product_id": self.cfdi_product.id,
+                    "quantity": 1,
+                    "price_unit": 100.0,
+                    "tax_ids": [(6, 0, self.iva.ids)],
+                },
+            )
+        ]
+        cfdi = self._assert_cfdi_matches_invoice(invoice)
+        exempt, taxed = (c["Impuestos"]["Traslados"][0] for c in cfdi["Conceptos"])
+        self.assertEqual(
+            (exempt["TipoFactor"], exempt.get("TasaOCuota"), exempt.get("Importe")),
+            ("Exento", None, None),
+        )
+        self.assertEqual(exempt["Base"], Decimal("100.0"))
+        self.assertEqual(taxed["TipoFactor"], "Tasa")
+        # Only the 16% transfer has an amount
+        self.assertEqual(
+            cfdi["Impuestos"]["TotalImpuestosTrasladados"], Decimal("16.0")
+        )
 
     def test_payment_taxes_with_withholding(self):
         invoice = self._post_cfdi_invoice(

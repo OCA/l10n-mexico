@@ -199,15 +199,18 @@ class AccountPayment(models.Model):
                 traslados = []
                 retenciones = []
                 for tax in tax_data:
+                    factor_type = tax.get("FactorType") or "Tasa"
                     payload = {
                         "base_dr": self._cfdi_amount(tax["Base"], invoice.currency_id),
                         "impuesto_dr": cfdi_builder.tax_code_from_name(tax["Name"]),
-                        "tipo_factor_dr": "Tasa",
-                        "tasa_o_cuota_dr": cfdi_builder._dec_tasa(tax["Rate"]),
-                        "importe_dr": self._cfdi_amount(
-                            tax["Total"], invoice.currency_id
-                        ),
+                        "tipo_factor_dr": factor_type,
                     }
+                    # An exempt tax has neither rate nor amount.
+                    if factor_type != "Exento":
+                        payload["tasa_o_cuota_dr"] = cfdi_builder._dec_tasa(tax["Rate"])
+                        payload["importe_dr"] = self._cfdi_amount(
+                            tax["Total"], invoice.currency_id
+                        )
                     if tax["IsRetention"]:
                         retenciones.append(pago20.RetencionDR(**payload))
                     else:
@@ -427,6 +430,7 @@ class AccountPayment(models.Model):
             payment_taxes.append(
                 {
                     "Name": tax["Name"],
+                    "FactorType": tax.get("FactorType") or "Tasa",
                     "Rate": tax["Rate"],
                     "IsRetention": tax["IsRetention"],
                     "Base": json_float_round(base, 2),

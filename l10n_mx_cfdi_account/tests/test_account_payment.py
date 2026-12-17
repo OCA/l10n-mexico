@@ -267,6 +267,35 @@ class TestAccountPayment(CFDIAccountTestCommon):
         impuestos = self._first_docto_relacionado(pagos)["ImpuestosDR"]
         self.assertTrue(impuestos.get("TrasladosDR") or impuestos.get("traslados_dr"))
 
+    def test_prepare_payment_cfdi_with_exempt_tax(self):
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        payment = self._register_invoice_payment(invoice)
+        with patch.object(
+            type(payment),
+            "_compute_taxes",
+            return_value=[
+                {
+                    "Name": "IVA",
+                    "FactorType": "Exento",
+                    "Rate": 0.0,
+                    "IsRetention": False,
+                    "Base": 100.0,
+                    "Total": 0.0,
+                }
+            ],
+        ):
+            pagos = payment.prepare_payment_cfdi()
+        docto = self._first_docto_relacionado(pagos)
+        traslado = docto["ImpuestosDR"]["TrasladosDR"][0]
+        self.assertEqual(traslado["TipoFactorDR"], "Exento")
+        self.assertIsNone(traslado.get("TasaOCuotaDR"))
+        self.assertIsNone(traslado.get("ImporteDR"))
+
     def test_prepare_payment_cfdi_metodo_dr_from_related_invoice(self):
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(

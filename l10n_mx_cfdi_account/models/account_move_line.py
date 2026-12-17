@@ -80,6 +80,7 @@ class AccountMoveLine(models.Model):
             cfdi_taxes.append(
                 {
                     "Name": tax.extract_l10n_mx_tax_code(),
+                    "FactorType": tax.l10n_mx_factor_type or "Tasa",
                     "Rate": json_float_round(rate, 6),
                     "IsRetention": is_retention,
                     "Base": json_float_round(abs(tax_amounts["base"]), decimals),

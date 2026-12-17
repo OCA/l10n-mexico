@@ -857,7 +857,8 @@ class AccountMove(models.Model):
                     else tax_id.amount
                 )
                 is_retention = tax_id.extract_is_retention()
-                key = (tax_code, is_retention)
+                factor_type = tax_id.l10n_mx_factor_type or "Tasa"
+                key = (tax_code, is_retention, factor_type)
 
                 if key in total_taxes:
                     total_taxes[key]["Base"] += line.tax_base_amount
@@ -865,6 +866,7 @@ class AccountMove(models.Model):
                 else:
                     total_taxes[key] = {
                         "Name": tax_code,
+                        "FactorType": factor_type,
                         "Rate": tax_rate,
                         "IsRetention": is_retention,
                         "Base": line.tax_base_amount,
