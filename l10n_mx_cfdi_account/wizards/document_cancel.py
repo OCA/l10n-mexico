@@ -65,7 +65,9 @@ class CertificateCancel(models.TransientModel):
                     feedback = certificate.cancel(
                         record.cancel_reason_id.code,
                         record.replacement_certificate_id,
-                        record.simulate_operation,
+                        # Only admins can set it (groups), but anyone who may
+                        # cancel reads it.
+                        record.sudo().simulate_operation,
                     )
                     feedback_lines.append(certificate._format_cancel_feedback(feedback))
 
