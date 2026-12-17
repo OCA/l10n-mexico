@@ -192,7 +192,7 @@ class AccountPayment(models.Model):
 
             previous_balance, amount_paid = self._cfdi_docto_imp_amounts(invoice)
 
-            tax_data = self._compute_taxes(amount_paid, invoice)
+            tax_data = self._compute_taxes(amount_paid, invoice, previous_balance)
             impuestos_dr = None
             if tax_data:
                 objeto_imp = "02"
@@ -413,32 +413,52 @@ class AccountPayment(models.Model):
         # SAT allows up to 10 decimal places for EquivalenciaDR.
         return Decimal(str(rate)).quantize(Decimal("0.0000000001"))
 
-    def _compute_taxes(self, amount_paid, invoice):
-        total_taxes = invoice.prepare_invoice_cfdi_total_taxes()
-        payment_taxes = []
+    def _compute_taxes(self, amount_paid, invoice, previous_balance=None):
+        """Taxes of ``amount_paid``, in proportion to the taxes of the invoice.
 
-        if not total_taxes:
-            return payment_taxes
+        The taxes are those of the CFDI concepts of the invoice, grouped by
+        tax, factor type and rate. So each rate keeps its own base when an
+        invoice mixes them, and exempt taxes, which have no tax line in Odoo,
+        are included. As satcfdi does for partial payments, each amount is the
+        rounded share paid so far minus the rounded share paid before, so the
+        payments of an invoice add up to its taxes.
 
-        # The amount paid is the base plus its taxes, minus its withholdings.
-        total_rate = 1 + sum(
-            -float(tax["Rate"]) if tax["IsRetention"] else float(tax["Rate"])
-            for tax in total_taxes
-        )
-        base = amount_paid / total_rate
-        for tax in total_taxes:
-            payment_taxes.append(
-                {
-                    "Name": tax["Name"],
-                    "FactorType": tax.get("FactorType") or "Tasa",
-                    "Rate": tax["Rate"],
-                    "IsRetention": tax["IsRetention"],
-                    "Base": json_float_round(base, 2),
-                    "Total": json_float_round(base * float(tax["Rate"]), 2),
-                }
+        ``previous_balance`` is the balance before this payment (ImpSaldoAnt);
+        by default, nothing was paid before.
+        """
+        currency = invoice.currency_id
+        total = Decimal(str(invoice.amount_total))
+        if not total:
+            return []
+        if previous_balance is None:
+            previous_balance = invoice.amount_total
+        paid_before = total - Decimal(str(previous_balance))
+        share_before = paid_before / total
+        share_after = (paid_before + Decimal(str(amount_paid))) / total
+
+        groups = {}
+        for item in invoice.gather_invoice_cfdi_items_data():
+            for tax in item.get("Taxes", []):
+                key = (tax["Name"], tax["IsRetention"], tax["FactorType"], tax["Rate"])
+                group = groups.setdefault(
+                    key, dict(tax, Base=Decimal(0), Total=Decimal(0))
+                )
+                group["Base"] += Decimal(str(tax["Base"]))
+                group["Total"] += Decimal(str(tax["Total"]))
+
+        def share(amount):
+            return self._cfdi_amount(
+                amount * share_after, currency
+            ) - self._cfdi_amount(amount * share_before, currency)
+
+        return [
+            dict(
+                group,
+                Base=float(share(group["Base"])),
+                Total=float(share(group["Total"])),
             )
-
-        return payment_taxes
+            for group in groups.values()
+        ]
 
     def cancel_payment_cfdi(self):
         self.ensure_one()

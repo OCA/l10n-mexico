@@ -136,7 +136,8 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
         )
         self.assertEqual([t["Impuesto"] for t in impuestos["Traslados"]], ["002"])
 
-    def test_exempt_tax(self):
+    def _create_exempt_and_taxed_invoice(self):
+        """100 exempt and 100 at 16%: total 216."""
         invoice = self._create_invoice(self.exempt, lines=[(2, 50.0, 0.0)])
         invoice.invoice_line_ids = [
             (
@@ -150,6 +151,30 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
                 },
             )
         ]
+        return invoice
+
+    def _pay(self, invoice, amount):
+        return (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create(
+                {
+                    "amount": amount,
+                    "payment_form_id": self.env.ref(
+                        "l10n_mx_catalogs.c_forma_pago_03"
+                    ).id,
+                }
+            )
+            ._create_payments()
+        )
+
+    def _payment_taxes(self, payment, invoice):
+        previous_balance, amount_paid = payment._cfdi_docto_imp_amounts(invoice)
+        taxes = payment._compute_taxes(amount_paid, invoice, previous_balance)
+        return {(t["FactorType"], t["Rate"]): (t["Base"], t["Total"]) for t in taxes}
+
+    def test_exempt_tax(self):
+        invoice = self._create_exempt_and_taxed_invoice()
         cfdi = self._assert_cfdi_matches_invoice(invoice)
         exempt, taxed = (c["Impuestos"]["Traslados"][0] for c in cfdi["Conceptos"])
         self.assertEqual(
@@ -177,6 +202,59 @@ class TestCfdiAmounts(CFDIAccountTestCommon):
                 for t in taxes
             ),
             [("ISR", True, 0.0125, 1000.0, 12.5), ("IVA", False, 0.16, 1000.0, 160.0)],
+        )
+
+    def test_payment_taxes_with_mixed_rates(self):
+        # Each rate keeps its own base: the 16% is not paid on 216 / 1.16
+        invoice = self._post_cfdi_invoice(self._create_exempt_and_taxed_invoice())
+        payment = self._pay(invoice, invoice.amount_total)
+        self.assertEqual(
+            self._payment_taxes(payment, invoice),
+            {("Exento", 0.0): (100.0, 0.0), ("Tasa", 0.16): (100.0, 16.0)},
+        )
+
+    def test_partial_payments_add_up_to_the_invoice_taxes(self):
+        invoice = self._create_exempt_and_taxed_invoice()
+        invoice.payment_method_id = self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD")
+        self._post_cfdi_invoice(invoice)
+        paid = [
+            self._payment_taxes(self._pay(invoice, amount), invoice)
+            for amount in (100.0, 50.0, 66.0)
+        ]
+        # 100 of 216 paid first, then 150, then all of it
+        self.assertEqual(
+            paid[0], {("Exento", 0.0): (46.3, 0.0), ("Tasa", 0.16): (46.3, 7.41)}
+        )
+        for key, total in {
+            ("Exento", 0.0): (100.0, 0.0),
+            ("Tasa", 0.16): (100.0, 16.0),
+        }.items():
+            self.assertEqual(
+                tuple(round(sum(p[key][i] for p in paid), 2) for i in (0, 1)), total
+            )
+
+    def test_payment_of_an_exempt_invoice(self):
+        # Odoo makes no tax line for an exempt tax, but the CFDI has it
+        invoice = self._post_cfdi_invoice(
+            self._create_invoice(self.exempt, lines=[(2, 50.0, 0.0)])
+        )
+        self._create_published_invoice_cfdi(invoice)
+        payment = self._pay(invoice, invoice.amount_total)
+        pagos = payment.prepare_payment_cfdi()
+        docto = pagos["Pago"][0]["DoctoRelacionado"][0]
+        self.assertEqual(docto["ObjetoImpDR"], "02")
+        traslado = docto["ImpuestosDR"]["TrasladosDR"][0]
+        self.assertEqual(
+            (
+                traslado["TipoFactorDR"],
+                traslado["BaseDR"],
+                traslado.get("TasaOCuotaDR"),
+                traslado.get("ImporteDR"),
+            ),
+            ("Exento", Decimal("100.00"), None, None),
+        )
+        self.assertEqual(
+            pagos["Totales"]["TotalTrasladosBaseIVAExento"], Decimal("100.00")
         )
 
     def test_tax_amounts_stay_in_the_sat_range(self):
