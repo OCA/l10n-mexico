@@ -18,24 +18,14 @@
             />
         </xpath>
 
-        <!-- remove default partner address in CFDI documents -->
-        <t t-set="address" position="replace">
-            <t t-set="address" t-if="not cfdi">
-                <address
-                    t-field="o.partner_id"
-                    t-options="{&quot;widget&quot;: &quot;contact&quot;, &quot;fields&quot;: [&quot;address&quot;, &quot;name&quot;], &quot;no_marker&quot;: True}"
-                />
-                <div t-if="o.partner_id.vat" class="mt16">
-                    <t
-                    t-if="o.company_id.account_fiscal_country_id.vat_label"
-                    id="inv_tax_id_label"
-                    t-out="o.company_id.account_fiscal_country_id.vat_label"
-                />
-                    <t t-else="">RFC</t>:
-                    <span t-field="o.partner_id.vat" />
+        <!-- The address block shows the CFDI receiver -->
+        <xpath expr="//t[@t-set='address']" position="after">
+            <t t-if="cfdi" t-set="address">
+                <div style="font-size: 12px;">
+                    <t t-call="l10n_mx_cfdi.cfdi_receiver_data" />
                 </div>
             </t>
-        </t>
+        </xpath>
 
         <xpath expr="//div[hasclass('page')]" position="attributes">
             <attribute name="t-attf-style">font-size: 12px;</attribute>
@@ -95,21 +85,6 @@
                 t-call="l10n_mx_cfdi_account.report_invoice_document"
                 t-lang="lang"
             />
-        </xpath>
-    </template>
-
-    <template
-        id="report_invoice_with_payments"
-        inherit_id="account.report_invoice_with_payments"
-    >
-        <xpath expr='//t[@t-call="account.report_invoice"]' position="attributes">
-            <attribute name="invisible">True</attribute>
-        </xpath>
-
-        <xpath expr='//t[@t-call="account.report_invoice"]' position="after">
-            <t t-call="l10n_mx_cfdi_account.report_invoice">
-                <t t-set="print_with_payments" t-value="True" />
-            </t>
         </xpath>
     </template>
 </odoo>

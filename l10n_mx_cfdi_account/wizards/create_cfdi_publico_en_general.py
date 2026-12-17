@@ -9,9 +9,7 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
     _name = "l10n_mx_cfdi_account.generic_invoice_create"
     _description = "Create a generic CFDI invoice"
 
-    periodicity_id = fields.Many2one(
-        "l10n_mx_catalogs.c_periodicidad", string="Periodicity", required=True
-    )
+    periodicity_id = fields.Many2one("l10n_mx_catalogs.c_periodicidad", required=True)
 
     meses_id = fields.Many2one("l10n_mx_catalogs.c_meses", string="Mes", required=True)
 
@@ -167,9 +165,9 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
             for invoice in self.move_ids:
                 invoice.related_cert_ids = [(4, cert.id)]
 
-        except Exception as e:
+        except Exception:
             cert.unlink()
-            raise e
+            raise
 
     def _compute_folio(self) -> str:
         # compute "folio" from date considering periodicity

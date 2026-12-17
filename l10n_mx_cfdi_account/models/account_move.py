@@ -8,6 +8,7 @@ from satcfdi.create.cfd import cfdi40
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.binary import BinaryBytes
 from odoo.tools.float_utils import json_float_round
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_builder
@@ -96,21 +97,20 @@ class AccountMove(models.Model):
     @api.depends("cfdi_document_id")
     def _compute_cfdi_data_in_attachments(self):
         # remove 'bin_size' from the context to allow data to be read
-        self = self.with_context(bin_size=False)
-        for move in self:
+        for move in self.with_context(bin_size=False):
             move.cfdi_data_in_attachments = False
 
             # get xml attachments
             xml_attachments = self.env["ir.attachment"].search(
                 [
                     ("res_model", "=", "account.move"),
-                    ("res_id", "=", self.id),
+                    ("res_id", "=", move.id),
                     ("mimetype", "=", "application/xml"),
                 ]
             )
 
             for attachment in xml_attachments:
-                xml = base64.b64decode(attachment.datas)
+                xml = attachment.raw.content
                 if b"cfdi:Comprobante" in xml:
                     move.cfdi_data_in_attachments = True
 
@@ -243,10 +243,10 @@ class AccountMove(models.Model):
         )
         if not addenda or not document.xml_file:
             return
-        cfdi_bytes = base64.b64decode(document.xml_file)
+        cfdi_bytes = document.xml_file.content
         new_cfdi = self._l10n_mx_edi_cfdi_invoice_append_addenda(cfdi_bytes, addenda)
         if new_cfdi:
-            document.xml_file = base64.b64encode(new_cfdi)
+            document.xml_file = BinaryBytes(new_cfdi)
 
     def _l10n_mx_cfdi_post_document_attachments(self, document):
         """Post stamped XML/PDF on this record's chatter.
@@ -262,7 +262,7 @@ class AccountMove(models.Model):
                     document.tracking_id
                 )
                 if res.get("Content"):
-                    document.pdf_file = res["Content"]
+                    document.pdf_file = BinaryBytes(base64.b64decode(res["Content"]))
                     document.pdf_filename = (
                         document.pdf_filename
                         or f"{document.name or document.uuid or document.id}.pdf"
@@ -282,7 +282,7 @@ class AccountMove(models.Model):
                 if content:
                     if isinstance(content, str):
                         content = content.encode("utf-8")
-                    document.xml_file = base64.b64encode(content)
+                    document.xml_file = BinaryBytes(content)
                     document.xml_filename = (
                         document.xml_filename
                         or f"{document.name or document.uuid or document.id}.xml"
@@ -300,7 +300,7 @@ class AccountMove(models.Model):
                 {
                     "name": document.xml_filename
                     or f"{document.uuid or document.id}.xml",
-                    "datas": document.xml_file,
+                    "raw": document.xml_file,
                     "res_model": self._name,
                     "res_id": self.id,
                     "type": "binary",
@@ -312,7 +312,7 @@ class AccountMove(models.Model):
                 {
                     "name": document.pdf_filename
                     or f"{document.uuid or document.id}.pdf",
-                    "datas": document.pdf_file,
+                    "raw": document.pdf_file,
                     "res_model": self._name,
                     "res_id": self.id,
                     "type": "binary",
@@ -363,9 +363,9 @@ class AccountMove(models.Model):
             )
             self._l10n_mx_cfdi_post_document_attachments(cert)
 
-        except Exception as e:
+        except Exception:
             cert.unlink()
-            raise e
+            raise
 
     def _validate_invoice_cfdi_required_fields(self):
         """
@@ -459,7 +459,7 @@ class AccountMove(models.Model):
         }
         global_information = None
         if self.receiver_id.vat == "XAXX010101000":
-            currentDateTime = datetime.now()
+            currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
             global_information = {
                 "Periodicity": "01",
                 "Months": str(currentDateTime.month).rjust(2, "0"),
@@ -736,7 +736,7 @@ class AccountMove(models.Model):
                     }
 
         # prepare float values to be serialized as JSON
-        for _k, v in total_taxes.items():
+        for v in total_taxes.values():
             v["Base"] = json_float_round(v["Base"], 2)
             v["Total"] = json_float_round(v["Total"], 2)
 
@@ -833,7 +833,7 @@ class AccountMove(models.Model):
             }
             global_information = None
             if receiver_partner.vat == "XAXX010101000":
-                currentDateTime = datetime.now()
+                currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
                 global_information = {
                     "Periodicity": "01",
                     "Months": str(currentDateTime.month).rjust(2, "0"),
@@ -885,14 +885,14 @@ class AccountMove(models.Model):
                     if cfdi_doc.related_invoice_id:
                         cfdi_doc.related_invoice_id.related_cert_ids |= refund_cfdi
 
-            except Exception as e:
+            except Exception:
                 refund_cfdi.unlink()
-                raise e
+                raise
 
     def _add_global_information_to_cfdi_if_required(self, cfdi_data):
         """Legacy helper kept for callers that still edit dict payloads."""
         if self.receiver_id.vat == "XAXX010101000":
-            currentDateTime = datetime.now()
+            currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
 
             cfdi_data["GlobalInformation"] = {
                 "Periodicity": "01",  # Daily periodicity
@@ -927,10 +927,10 @@ class AccountMove(models.Model):
             raise UserError(self.env._("No XML attachment found for this invoice."))
 
         # decode attachment
-        xml = base64.b64decode(xml_attachment.datas)
+        xml = xml_attachment.raw.content
 
         cfdi = self._parse_cfdi_xml(xml)
-        cfdi.xml_file = xml
+        cfdi.xml_file = BinaryBytes(xml)
 
         self.related_cert_ids |= cfdi
 

@@ -121,4 +121,4 @@ class Sat69b(models.AbstractModel):
                 "scheduled action that refreshes it",
                 age.days,
             )
-        return json.loads(attachment.raw).get(rfc)
+        return json.loads(attachment.raw.content).get(rfc)

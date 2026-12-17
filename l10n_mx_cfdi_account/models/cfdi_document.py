@@ -2,10 +2,16 @@ import base64
 import logging
 import re
 
+from lxml import etree
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.binary import BinaryBytes
 
 _logger = logging.getLogger(__name__)
+
+PAYMENT_NAMESPACES = {"pago20": "http://www.sat.gob.mx/Pagos20"}
+SAT_TAX_NAMES = {"001": "ISR", "002": "IVA", "003": "IEPS"}
 
 
 class Document(models.Model):
@@ -46,7 +52,7 @@ class Document(models.Model):
                     # in some scenarios, the report is not generated,
                     # so we need to check if the file is empty
                     if doc_data:
-                        entry.pdf_file = base64.b64encode(doc_data)
+                        entry.pdf_file = BinaryBytes(doc_data)
 
                 if not entry.pdf_file:
                     # fallback to the provider's PDF
@@ -54,7 +60,7 @@ class Document(models.Model):
                         res = entry.issuer_id.service_id.sudo().get_cfdi_pdf(
                             entry.tracking_id
                         )
-                        entry.pdf_file = res["Content"]
+                        entry.pdf_file = BinaryBytes(base64.b64decode(res["Content"]))
                     except UserError:
                         _logger.debug(
                             "Could not recover PDF for CFDI %s",
@@ -72,7 +78,7 @@ class Document(models.Model):
                     if isinstance(content, str):
                         content = content.encode("utf-8")
                     if content:
-                        entry.xml_file = base64.b64encode(content)
+                        entry.xml_file = BinaryBytes(content)
                         entry.xml_filename = f"{entry.name}.xml"
                 except UserError:
                     _logger.debug(
@@ -81,6 +87,56 @@ class Document(models.Model):
                     )
 
             entry.files_in_cache = True
+
+    def _get_stamped_payment_lines(self):
+        """Invoices paid by a payment CFDI, as stamped, to print the receipt.
+
+        They are read from the stamped XML because recomputing them after the
+        stamp would already count this payment in the balances and installments.
+        """
+        self.ensure_one()
+        if not self.xml_file:
+            return []
+        currencies = self.env["res.currency"].with_context(active_test=False)
+        lines = []
+        for node in etree.fromstring(self.xml_file.content).iterfind(
+            ".//pago20:DoctoRelacionado", PAYMENT_NAMESPACES
+        ):
+            lines.append(
+                {
+                    "folio": f"{node.get('Serie', '')}{node.get('Folio', '')}",
+                    "uuid": node.get("IdDocumento"),
+                    "installment": node.get("NumParcialidad"),
+                    "previous_balance": float(node.get("ImpSaldoAnt") or 0.0),
+                    "paid": float(node.get("ImpPagado") or 0.0),
+                    "balance": float(node.get("ImpSaldoInsoluto") or 0.0),
+                    "currency": currencies.search(
+                        [("name", "=", node.get("MonedaDR"))], limit=1
+                    )
+                    or self.related_payment_id.currency_id
+                    or self.env.company.currency_id,
+                    "taxes": self._get_stamped_payment_taxes(node),
+                }
+            )
+        return lines
+
+    @api.model
+    def _get_stamped_payment_taxes(self, node):
+        """Taxes of one paid invoice, from its ``DoctoRelacionado`` node."""
+        taxes = []
+        for tag, withholding in (("TrasladoDR", False), ("RetencionDR", True)):
+            for tax in node.iterfind(f".//pago20:{tag}", PAYMENT_NAMESPACES):
+                code = tax.get("ImpuestoDR", "")
+                rate = tax.get("TasaOCuotaDR")  # exempt taxes have no rate
+                taxes.append(
+                    {
+                        "name": SAT_TAX_NAMES.get(code, code),
+                        "rate": f"{float(rate) * 100:g}%" if rate else "",
+                        "amount": float(tax.get("ImporteDR") or 0.0),
+                        "withholding": withholding,
+                    }
+                )
+        return taxes
 
     def _resolve_report(self):
         """Returns the report and resource IDs for generating the PDF file."""

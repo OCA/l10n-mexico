@@ -122,3 +122,15 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         with patch.object(type(tax), "price_include", True, create=True):
             item = line._gater_cfdi_item_data()
         self.assertEqual(item["TaxObject"], "02")
+
+    def test_cfdi_description_always_has_the_product(self):
+        line = self._create_cfdi_invoice().invoice_line_ids[0]
+        product_name = self.cfdi_product.display_name
+        line.name = False
+        self.assertEqual(line._l10n_mx_cfdi_description(), product_name)
+        line.name = "Extra detail"
+        self.assertEqual(
+            line._l10n_mx_cfdi_description(), f"{product_name}\nExtra detail"
+        )
+        line.name = f"{product_name} - blue"
+        self.assertEqual(line._l10n_mx_cfdi_description(), f"{product_name} - blue")

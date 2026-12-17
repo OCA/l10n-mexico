@@ -30,6 +30,20 @@ class AccountMoveLine(models.Model):
         for line in self:
             line._gater_cfdi_item_data()
 
+    def _l10n_mx_cfdi_description(self):
+        """Description of the line for the CFDI, which the SAT requires.
+
+        The line label only holds the extra description, so the product name is
+        added unless the label already starts with it (lines created in older
+        versions or typed by the user).
+        """
+        self.ensure_one()
+        label = (self.name or "").strip()
+        product_name = self.product_id.display_name or ""
+        if not label or label.startswith(product_name):
+            return label or product_name
+        return f"{product_name}\n{label}"
+
     def _gater_cfdi_item_data(self):
         self.ensure_one()
 
@@ -130,7 +144,7 @@ class AccountMoveLine(models.Model):
             {
                 "Quantity": self.quantity,
                 "ProductCode": self.product_id.l10n_mx_cfdi_product_code_id.code,
-                "Description": self.name,
+                "Description": self._l10n_mx_cfdi_description(),
                 "UnitCode": (
                     self.product_id.l10n_mx_cfdi_product_measurement_unit_id.code
                 ),
