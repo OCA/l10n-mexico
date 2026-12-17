@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Every report layout prints the company through this template, so the CFDI
+         header is added here once for all of them. The receiver goes in the address
+         block of each document. -->
+    <template id="company_address_list" inherit_id="web.company_address_list">
+        <xpath expr="//ul[@name='company_address_list']" position="attributes">
+            <attribute name="t-if">not cfdi</attribute>
+        </xpath>
+        <xpath expr="//ul[@name='company_address_list']" position="after">
+            <div
+                t-else=""
+                name="cfdi_header"
+                style="font-size: 11px; line-height: 1.25;"
+            >
+                <div>
+                    <b class="text-uppercase" t-field="cfdi.type" />
+                    <b class="ms-3">Folio:</b>
+                    <span t-out="cfdi.name" />
+                </div>
+                <img
+                    t-if="cfdi.issuer_id.logo_url"
+                    t-att-src="cfdi.issuer_id.logo_url"
+                    alt="Logo"
+                    style="max-height: 80px;"
+                />
+                <t t-call="l10n_mx_cfdi.cfdi_issuer_data" />
+            </div>
+        </xpath>
+    </template>
+
+    <template
+        id="external_layout_footer_content"
+        inherit_id="web.external_layout_footer_content"
+    >
+        <xpath expr="//div[@t-field='company.report_footer']" position="after">
+            <div t-if="cfdi">
+                Este documento es una representación impresa de un CFDI
+            </div>
+        </xpath>
+    </template>
+</odoo>
