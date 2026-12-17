@@ -387,7 +387,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with patch.object(
             type(payment),
             "_cfdi_docto_equivalencia_dr",
-            return_value=Decimal("20"),
+            return_value=Decimal(20),
         ):
             pagos = payment.prepare_payment_cfdi()
         docto = self._first_docto_relacionado(pagos)
@@ -470,7 +470,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 "Pago": [
                     {
                         "DoctoRelacionado": [
-                            {"MonedaDR": "USD", "ImpPagado": Decimal("100")}
+                            {"MonedaDR": "USD", "ImpPagado": Decimal(100)}
                         ]
                     }
                 ]
@@ -500,7 +500,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
                             "MonedaDR": payment.currency_id.name,
                             "ImpPagado": Decimal("99.99"),
                             "ImpSaldoAnt": Decimal("99.99"),
-                            "ImpSaldoInsoluto": Decimal("0"),
+                            "ImpSaldoInsoluto": Decimal(0),
                         }
                     ]
                 }
@@ -540,7 +540,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         payment = self._register_invoice_payment(invoice)
         self.assertEqual(
             payment._cfdi_docto_equivalencia_dr(invoice),
-            Decimal("1"),
+            Decimal(1),
         )
 
     def test_cfdi_docto_equivalencia_dr_converts(self):
@@ -563,7 +563,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with patch.object(type(mxn), "_convert", return_value=20.0):
             self.assertEqual(
                 payment._cfdi_docto_equivalencia_dr(invoice),
-                Decimal("20"),
+                Decimal(20),
             )
 
     def test_cfdi_docto_equivalencia_dr_falsy_convert(self):
@@ -586,7 +586,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with patch.object(type(mxn), "_convert", return_value=0):
             self.assertEqual(
                 payment._cfdi_docto_equivalencia_dr(invoice),
-                Decimal("1"),
+                Decimal(1),
             )
 
     def test_cfdi_tipo_cambio_p_mxn(self):
@@ -599,7 +599,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 "date": fields.Date.today(),
             }
         )
-        self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal("1"))
+        self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal(1))
 
     def test_cfdi_tipo_cambio_p_non_mxn(self):
         usd = self.env.ref("base.USD")
@@ -613,7 +613,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with patch.object(type(usd), "_convert", return_value=17.5):
             self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal("17.5"))
         with patch.object(type(usd), "_convert", return_value=0):
-            self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal("1"))
+            self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal(1))
 
     def test_prepare_payment_cfdi_second_partialidad(self):
         invoice = self._post_cfdi_invoice(

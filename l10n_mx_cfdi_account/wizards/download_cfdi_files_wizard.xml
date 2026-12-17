@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="download_cfdi_files_wizard_form" model="ir.ui.view">
         <field name="name">Descargar CFDIs</field>

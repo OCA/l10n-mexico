@@ -377,7 +377,7 @@ class AccountPayment(models.Model):
         """MXN pesos per 1 unit of payment currency (TipoCambioP)."""
         self.ensure_one()
         if self.currency_id.name == "MXN":
-            return Decimal("1")
+            return Decimal(1)
         return Decimal(
             str(
                 self.currency_id._convert(
@@ -394,7 +394,7 @@ class AccountPayment(models.Model):
         """Units of document currency per 1 unit of payment currency."""
         self.ensure_one()
         if invoice.currency_id == self.currency_id:
-            return Decimal("1")
+            return Decimal(1)
         rate = (
             self.currency_id._convert(
                 1.0,

@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo noupdate="1">
     <record id="demo_cfdi_payment" model="account.payment">
         <field name="payment_type">inbound</field>
