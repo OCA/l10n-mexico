@@ -144,7 +144,7 @@ def _normalize_payment_form(value) -> str | None:
 
 def _as_decimal(value) -> Decimal:
     if value is None or value is False:
-        return Decimal("0")
+        return Decimal(0)
     return Decimal(str(value))
 
 
@@ -181,7 +181,7 @@ def _align_payment_related_documents(payment: dict) -> None:
     if not related:
         return
     currency_p = str(payment.get("Currency") or "MXN").upper()
-    converted_total = Decimal("0")
+    converted_total = Decimal(0)
     for doc in related:
         if not isinstance(doc, dict):
             continue
@@ -200,14 +200,14 @@ def _align_payment_related_documents(payment: dict) -> None:
             )
         equiv = doc.get("EquivalenceDocRel")
         same_currency = currency_dr == currency_p
-        equiv_is_one = equiv in (None, 1, 1.0, "1", "1.0", Decimal("1"))
+        equiv_is_one = equiv in (None, 1, 1.0, "1", "1.0", Decimal(1))
         if same_currency or equiv_is_one:
             doc.pop("EquivalenceDocRel", None)
             converted_total += amount_paid
         else:
             equiv_dec = _as_decimal(equiv)
             if equiv_dec == 0:
-                equiv_dec = Decimal("1")
+                equiv_dec = Decimal(1)
             # Keep up to 10 decimals (SAT EquivalenciaDR).
             equiv_dec = equiv_dec.quantize(
                 Decimal("0.0000000001"), rounding=ROUND_HALF_UP
@@ -298,7 +298,7 @@ def _mexico_now_naive(cfdi=None) -> datetime:
             from satcfdi.transform import get_timezone
 
             return datetime.now(tz=get_timezone(str(lugar))).replace(tzinfo=None)
-        except Exception:  # noqa: BLE001
+        except Exception:
             _logger.debug(
                 "Could not resolve timezone for LugarExpedicion=%s",
                 lugar,
@@ -503,7 +503,7 @@ def _fetch_facturama_acuse(pac, facturama_id: str):
                     if isinstance(content, str) and "Content" in res:
                         try:
                             acuse = base64.urlsafe_b64decode(content.encode("utf-8"))
-                        except Exception:  # noqa: BLE001
+                        except Exception:
                             _logger.debug(
                                 "urlsafe acuse decode failed; using std decode",
                                 exc_info=True,

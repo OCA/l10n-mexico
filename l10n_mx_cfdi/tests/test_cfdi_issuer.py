@@ -51,13 +51,15 @@ class TestCFDIIssuer(CFDITestMixin, TransactionCase):
 
     @mute_logger("odoo.addons.l10n_mx_cfdi.models.cfdi_issuer")
     def test_register_issuer_failure(self):
-        with patch.object(
-            type(self.service),
-            "validate_csd",
-            side_effect=UserError("Registration failed"),
+        with (
+            patch.object(
+                type(self.service),
+                "validate_csd",
+                side_effect=UserError("Registration failed"),
+            ),
+            self.assertRaises(UserError),
         ):
-            with self.assertRaises(UserError):
-                self.issuer.register_issuer()
+            self.issuer.register_issuer()
         self.assertFalse(self.issuer.registered)
 
     @mute_logger("odoo.addons.l10n_mx_cfdi.models.cfdi_issuer")

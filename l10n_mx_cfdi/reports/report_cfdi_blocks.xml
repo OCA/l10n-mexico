@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <template id="cfdi_issuer_data">
         <h6>Emisor</h6>
@@ -28,8 +29,8 @@
         <div t-if="company.partner_id.vat" class="mt16">
             <t
             t-if="o.company_id.account_fiscal_country_id.vat_label"
-            t-esc="o.company_id.account_fiscal_country_id.vat_label"
             id="inv_tax_id_label"
+            t-out="o.company_id.account_fiscal_country_id.vat_label"
         />
             <t t-else="">Tax ID</t>:
             <span t-field="company.partner_id.vat" />
@@ -74,8 +75,8 @@
         <div t-if="o and 'partner_id' in o and o.partner_id.vat" class="mt16">
             <t
             t-if="o.company_id.account_fiscal_country_id.vat_label"
-            t-esc="o.company_id.account_fiscal_country_id.vat_label"
             id="inv_tax_id_label"
+            t-out="o.company_id.account_fiscal_country_id.vat_label"
         />
             <t t-else="">Tax ID</t>:
             <span t-id="'partner_id' in o" t-field="o.partner_id.vat" />
@@ -116,7 +117,7 @@
                     <spam t-field="o.payment_form_id.name" />
                 </spam>
             </div>
-            <div class="col col-4 p-0 m-0" t-if="cfdi.type != 'P'">
+            <div t-if="cfdi.type != 'P'" class="col col-4 p-0 m-0">
                 <div>
                     <b class="pl-2">Método de Pago</b>
                 </div>

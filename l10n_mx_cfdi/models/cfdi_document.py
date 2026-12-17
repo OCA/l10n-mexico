@@ -261,7 +261,7 @@ class Document(models.Model):
             if not entry.pdf_file:
                 report, resource_ids = self._resolve_report()
                 if report:
-                    report = report.with_context(**{"force_report_rendering": True})
+                    report = report.with_context(force_report_rendering=True)
                     doc_data, _doc_format = report._render_qweb_pdf(resource_ids)
                     if doc_data:
                         entry.pdf_file = base64.b64encode(doc_data)
