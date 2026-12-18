@@ -39,6 +39,25 @@ ACTIVE_CFDI_RESPONSE = {
 }
 
 
+# A complete SAT stamp, with SAT test RFCs and certificate numbers.
+STAMP_UUID = "11111111-2222-3333-4444-555555555555"
+STAMPED_XML = (
+    b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" '
+    b'Total="116.00" Fecha="2026-01-01T11:59:00">'
+    b"<cfdi:Complemento>"
+    b'<tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" '
+    b'Version="1.1" UUID="' + STAMP_UUID.encode() + b'" '
+    b'FechaTimbrado="2026-01-01T12:00:00" RfcProvCertif="SPR190613I52" '
+    b'SelloCFD="SELLOCFD" NoCertificadoSAT="30001000000500003456" '
+    b'SelloSAT="SELLOSAT"/>'
+    b"</cfdi:Complemento></cfdi:Comprobante>"
+)
+TFD_ORIGINAL_STRING = (
+    f"||1.1|{STAMP_UUID}|2026-01-01T12:00:00|SPR190613I52|SELLOCFD"
+    "|30001000000500003456||"
+)
+
+
 class CFDITestMixin:
     @classmethod
     def _create_cfdi_service(cls):

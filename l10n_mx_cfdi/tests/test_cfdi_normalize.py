@@ -8,6 +8,8 @@ from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_normalize
 
+from .common import STAMPED_XML, TFD_ORIGINAL_STRING
+
 SAMPLE_STAMPED_XML = (
     b'<?xml version="1.0" encoding="UTF-8"?>'
     b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" '
@@ -76,27 +78,33 @@ class TestCFDINormalize(TransactionCase):
 
     def test_resolve_cadena_original_calls_method(self):
         class FakeCFDI(dict):
-            def cadena_original(self):
-                return "||1.1|cadena||"
+            cadena = ""
 
+            def cadena_original(self):
+                return self.cadena
+
+        timbre = FakeCFDI(
+            {
+                "UUID": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                "SelloSAT": "sat",
+                "NoCertificadoSAT": "2",
+                "RfcProvCertif": "RFC",
+                "FechaTimbrado": "2024-01-01T13:00:00",
+            }
+        )
+        timbre.cadena = "||1.1|cadena||"
         cfdi = FakeCFDI(
             {
                 "Fecha": "2024-01-01T12:00:00",
                 "NoCertificado": "1",
                 "Total": "100",
                 "Sello": "ABC",
-                "Complemento": {
-                    "TimbreFiscalDigital": {
-                        "UUID": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-                        "SelloSAT": "sat",
-                        "NoCertificadoSAT": "2",
-                        "RfcProvCertif": "RFC",
-                        "FechaTimbrado": "2024-01-01T13:00:00",
-                    }
-                },
+                "Complemento": {"TimbreFiscalDigital": timbre},
             }
         )
+        cfdi.cadena = "||4.0|comprobante||"
         meta = cfdi_normalize.extract_stamp_meta(cfdi)
+        # The stamp's original string, not the Comprobante's
         self.assertEqual(meta["OriginalString"], "||1.1|cadena||")
         # Must remain JSON-serializable (regression: method objects broke publish)
         json.dumps(meta)
@@ -106,15 +114,13 @@ class TestCFDINormalize(TransactionCase):
             def cadena_original(self):
                 raise RuntimeError("cannot build cadena")
 
-        cfdi = BoomCFDI(
-            {
-                "Fecha": "2024-01-01T12:00:00",
-                "NoCertificado": "1",
-                "Total": "10",
-                "Sello": "ABC",
-                "Complemento": {"TimbreFiscalDigital": {"UUID": "u"}},
-            }
-        )
+        cfdi = {
+            "Fecha": "2024-01-01T12:00:00",
+            "NoCertificado": "1",
+            "Total": "10",
+            "Sello": "ABC",
+            "Complemento": {"TimbreFiscalDigital": BoomCFDI({"UUID": "u"})},
+        }
         meta = cfdi_normalize.extract_stamp_meta(cfdi)
         self.assertEqual(meta["OriginalString"], "")
 
@@ -204,6 +210,38 @@ class TestCFDINormalize(TransactionCase):
             cfdi_normalize.decode_binary_field(b"not-b64!!!"), b"not-b64!!!"
         )
         self.assertEqual(cfdi_normalize.decode_binary_field(bytearray(b"abc")), b"abc")
+
+    def test_tfd_original_string(self):
+        self.assertEqual(
+            cfdi_normalize.tfd_original_string(STAMPED_XML), TFD_ORIGINAL_STRING
+        )
+
+    def test_tfd_original_string_without_stamp(self):
+        self.assertEqual(cfdi_normalize.tfd_original_string(b""), "")
+        self.assertEqual(
+            cfdi_normalize.tfd_original_string(
+                b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4"/>'
+            ),
+            "",
+        )
+
+    @mute_logger("odoo.addons.l10n_mx_cfdi.services.cfdi_normalize")
+    def test_tfd_original_string_damaged_xml(self):
+        self.assertEqual(cfdi_normalize.tfd_original_string(b"<not xml"), "")
+
+    def test_stamp_meta_original_string_is_the_stamp_one(self):
+        """Both parsing paths give the stamp's original string."""
+        from lxml import etree
+        from satcfdi.cfdi import CFDI
+
+        node = etree.fromstring(STAMPED_XML).find(f".//{cfdi_normalize.TFD_TAG}")
+        timbre = CFDI.from_string(etree.tostring(node))
+        meta = cfdi_normalize.extract_stamp_meta(
+            {"Total": "116.00", "Complemento": {"TimbreFiscalDigital": timbre}}
+        )
+        self.assertEqual(meta["OriginalString"], TFD_ORIGINAL_STRING)
+        meta = cfdi_normalize._extract_stamp_meta_from_xml_bytes(STAMPED_XML)
+        self.assertEqual(meta["OriginalString"], TFD_ORIGINAL_STRING)
 
     def test_extract_stamp_meta_without_timbre(self):
         xml = (

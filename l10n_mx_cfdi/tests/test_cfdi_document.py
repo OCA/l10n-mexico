@@ -6,7 +6,12 @@ from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
 from odoo.tools.binary import BinaryBytes
 
-from .common import ACTIVE_CFDI_RESPONSE, CFDITestMixin
+from .common import (
+    ACTIVE_CFDI_RESPONSE,
+    STAMPED_XML,
+    TFD_ORIGINAL_STRING,
+    CFDITestMixin,
+)
 
 
 def _resolve_report_value(document, report):
@@ -83,6 +88,26 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertTrue(document.verification_url)
         self.assertTrue(document.verification_qr_code)
         self.assertIn("002", document.tax_codes)
+
+    def test_original_string_comes_from_the_stamp(self):
+        """The printed original string is the SAT stamp's, read from the XML."""
+        stamp_meta = ACTIVE_CFDI_RESPONSE["stamp_meta"]
+        document = self._create_document(
+            uuid="11111111-2222-3333-4444-555555555555",
+            cert_data_json=json.dumps(stamp_meta),
+            xml_file=BinaryBytes(STAMPED_XML),
+        )
+        self.assertEqual(document.original_string, TFD_ORIGINAL_STRING)
+
+        # Without XML, the one in the stamp metadata is kept
+        document.xml_file = False
+        self.assertEqual(document.original_string, stamp_meta["OriginalString"])
+
+    def test_original_string_of_an_imported_document(self):
+        """Documents without stamp metadata (imported) also get it."""
+        document = self._create_document(xml_file=BinaryBytes(STAMPED_XML))
+        self.assertFalse(document.cert_data_json)
+        self.assertEqual(document.original_string, TFD_ORIGINAL_STRING)
 
     def test_files_in_cache_without_tracking_id(self):
         document = self._create_document()
