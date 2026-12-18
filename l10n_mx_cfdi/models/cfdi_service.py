@@ -3,7 +3,8 @@ import logging
 
 from satcfdi.cfdi import CFDI
 from satcfdi.models import Signer
-from satcfdi.pacs import Accept, CancelReason
+from satcfdi.pacs import Accept, CancelReason, Environment
+from satcfdi.pacs.sat import SAT
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -604,7 +605,7 @@ class CFDIService(models.Model):
         )
 
     def check_cfdi_status(self, uuid, issuer_rfc, receiver_rfc, amount_total):
-        """Query CFDI status through the PAC when supported; otherwise unknown."""
+        """Query CFDI status through the PAC, or the SAT when the PAC can't."""
         self.ensure_one()
         pac = self._get_pac()
         try:
@@ -617,7 +618,15 @@ class CFDIService(models.Model):
                     "Total": amount_total,
                 }
             )
-            res = pac.status(stub)
+            try:
+                res = pac.status(stub)
+            except NotImplementedError:
+                # Some PACs (e.g. Finkok) have no status query: ask the SAT's
+                # public CFDI status service, which works for any PAC.
+                environment = (
+                    Environment.TEST if self.sandbox_mode else Environment.PRODUCTION
+                )
+                res = SAT(environment=environment).status(stub)
         except NotImplementedError:
             return "unknown"
         except Exception:
