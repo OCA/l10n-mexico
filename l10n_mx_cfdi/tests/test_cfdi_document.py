@@ -3,7 +3,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 from odoo.exceptions import UserError
-from odoo.tests.common import TransactionCase
+from odoo.tests.common import TransactionCase, new_test_user
 from odoo.tools.binary import BinaryBytes
 
 from .common import (
@@ -338,6 +338,26 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertEqual(document.uuid, ACTIVE_CFDI_RESPONSE["uuid"])
         meta = json.loads(document.cert_data_json)
         self.assertEqual(meta["CertNumber"], "CERT123")
+
+    def test_publish_as_internal_user_keeps_the_stamp(self):
+        """Regression: a non-admin user lost the UUID after the PAC stamped.
+
+        ``provider`` is restricted to ``base.group_system``; reading it right
+        after the stamp raised an AccessError and rolled the stamp back.
+        """
+        user = new_test_user(
+            self.env, login="cfdi_internal_user", groups="base.group_user"
+        )
+        document = self._create_document()
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            return_value=ACTIVE_CFDI_RESPONSE,
+        ):
+            document.with_user(user).publish({})
+        self.assertEqual(document.state, "published")
+        self.assertEqual(document.uuid, ACTIVE_CFDI_RESPONSE["uuid"])
+        self.assertEqual(document.pac_provider, self.service.provider)
 
     def test_publish_tolerates_non_json_stamp_meta_values(self):
         """Regression: satcfdi methods in stamp_meta used to abort after PAC stamp."""

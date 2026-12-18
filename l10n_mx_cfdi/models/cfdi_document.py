@@ -551,7 +551,9 @@ class Document(models.Model):
             entry.cert_data_json = json.dumps(stamp_meta, default=str)
             entry.uuid = res.get("uuid")
             entry.tracking_id = res.get("tracking_id")
-            entry.pac_provider = entry.issuer_id.service_id.provider
+            # provider is restricted to base.group_system; the stamp is already
+            # issued at this point, so a non-admin user must not lose it.
+            entry.pac_provider = entry.issuer_id.service_id.sudo().provider
             if res.get("xml"):
                 xml = res["xml"]
                 if isinstance(xml, str):
