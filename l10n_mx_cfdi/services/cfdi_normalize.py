@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 
 TFD_NS = "http://www.sat.gob.mx/TimbreFiscalDigital"
 CFDI_NS = "http://www.sat.gob.mx/cfd/4"
+TFD_TAG = f"{{{TFD_NS}}}TimbreFiscalDigital"
 
 
 def _extract_stamp_meta_from_xml_bytes(xml: bytes) -> dict[str, Any]:
@@ -34,7 +35,7 @@ def _extract_stamp_meta_from_xml_bytes(xml: bytes) -> dict[str, Any]:
     return {
         "Date": root.get("Fecha") or "",
         "CertNumber": root.get("NoCertificado") or "",
-        "OriginalString": "",
+        "OriginalString": tfd_original_string(xml),
         "Total": str(total),
         "Taxes": [],
         "Complement": {
@@ -65,6 +66,25 @@ def _resolve_cadena_original(cfdi) -> str:
         except Exception:  # noqa: BLE001 - PAC/CFDI helpers vary widely
             value = ""
     return str(value or "")
+
+
+def tfd_original_string(xml: bytes) -> str:
+    """Return the original string of the SAT stamp (TimbreFiscalDigital) in ``xml``.
+
+    It is the "cadena original del complemento de certificación digital del
+    SAT" that Anexo 20 asks for in the printed CFDI, not the original string of
+    the Comprobante. Empty when ``xml`` has no stamp or cannot be read.
+    """
+    if not xml:
+        return ""
+    try:
+        node = etree.fromstring(xml).find(f".//{TFD_TAG}")
+        if node is None:
+            return ""
+        return _resolve_cadena_original(CFDI.from_string(etree.tostring(node)))
+    except Exception:
+        _logger.debug("Unable to build the SAT stamp original string", exc_info=True)
+        return ""
 
 
 def extract_stamp_meta(cfdi: CFDI) -> dict[str, Any]:
@@ -98,7 +118,7 @@ def extract_stamp_meta(cfdi: CFDI) -> dict[str, Any]:
     return {
         "Date": str(cfdi.get("Fecha") or ""),
         "CertNumber": str(cfdi.get("NoCertificado") or ""),
-        "OriginalString": _resolve_cadena_original(cfdi),
+        "OriginalString": _resolve_cadena_original(timbre),
         "Total": str(total),
         "Taxes": taxes_meta,
         "Complement": {
