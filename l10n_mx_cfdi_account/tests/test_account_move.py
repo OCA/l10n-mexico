@@ -68,7 +68,9 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertTrue(invoice.cfdi_data_in_attachments)
 
     def test_validate_invoice_cfdi_required_fields(self):
-        invoice = self._create_cfdi_invoice(issuer_id=False, receiver_id=False)
+        invoice = self._create_cfdi_invoice()
+        # create() gives customer invoices their company's issuer: empty it after.
+        invoice.write({"issuer_id": False, "receiver_id": False})
         with self.assertRaises(ValidationError):
             invoice._validate_invoice_cfdi_required_fields()
 
@@ -233,6 +235,60 @@ class TestAccountMove(CFDIAccountTestCommon):
             .default_get(["issuer_id"])
         )
         self.assertNotIn("issuer_id", defaults)
+
+    def _create_other_company_with_issuer(self):
+        company = self.env["res.company"].create({"name": "Second MX Company"})
+        issuer = self._create_cfdi_issuer(self.service)
+        issuer.write({"registered": True, "company_id": company.id})
+        journal = self.env["account.journal"].create(
+            {
+                "name": "Second Company Sales",
+                "code": "SCS",
+                "type": "sale",
+                "company_id": company.id,
+            }
+        )
+        return company, issuer, journal
+
+    def test_default_get_uses_issuer_of_company_with_several_companies(self):
+        company, issuer, _journal = self._create_other_company_with_issuer()
+        defaults = (
+            self.env["account.move"]
+            .with_company(company)
+            .with_context(allowed_company_ids=[company.id, self.company.id])
+            .default_get(["issuer_id"])
+        )
+        self.assertEqual(defaults["issuer_id"], issuer.id)
+
+    def test_create_for_other_company_uses_its_issuer(self):
+        """Like an invoice from a sale order of company 2 made from company 1."""
+        company, issuer, journal = self._create_other_company_with_issuer()
+        move = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": self.customer.id,
+                    "company_id": company.id,
+                    "journal_id": journal.id,
+                }
+            )
+        )
+        self.assertEqual(move.issuer_id, issuer)
+
+    def test_create_replaces_issuer_of_another_company(self):
+        company, issuer, journal = self._create_other_company_with_issuer()
+        move = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.customer.id,
+                "company_id": company.id,
+                "journal_id": journal.id,
+                "issuer_id": self.issuer.id,
+            }
+        )
+        self.assertEqual(move.issuer_id, issuer)
 
     def test_gather_invoice_cfdi_items_data(self):
         invoice = self._create_cfdi_invoice()

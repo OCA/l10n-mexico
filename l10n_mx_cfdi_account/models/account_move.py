@@ -67,7 +67,9 @@ class AccountMove(models.Model):
     cfdi_required = fields.Boolean(string="Requiere CFDI", default=False)
 
     issuer_id = fields.Many2one(
-        "l10n_mx_cfdi.issuer", string="Emisor", domain=[("registered", "=", True)]
+        "l10n_mx_cfdi.issuer",
+        string="Emisor",
+        domain="[('registered', '=', True), ('company_id', '=', company_id)]",
     )
     receiver_id = fields.Many2one("res.partner", string="Receptor", readonly=True)
 
@@ -125,12 +127,52 @@ class AccountMove(models.Model):
             self.payment_method_id = self.partner_id.payment_method_id
             self.payment_form_id = self.partner_id.payment_form_id
 
-        # set issuer if there is only one choice
-        issuers = self.env["l10n_mx_cfdi.issuer"].search([("registered", "=", True)])
-        if len(issuers) == 1:
-            defaults_dict["issuer_id"] = issuers[0].id
+        # Prefer the only registered issuer of the move's company: a user with
+        # several companies sees several issuers. Fall back to the only one.
+        company = (
+            self.env["res.company"].browse(defaults_dict.get("company_id"))
+            or self.env.company
+        )
+        issuer = self._l10n_mx_cfdi_company_issuer(company)
+        if not issuer:
+            issuers = self.env["l10n_mx_cfdi.issuer"].search(
+                [("registered", "=", True)]
+            )
+            issuer = issuers if len(issuers) == 1 else issuer
+        if issuer:
+            defaults_dict["issuer_id"] = issuer.id
 
         return defaults_dict
+
+    @api.model
+    def _l10n_mx_cfdi_company_issuer(self, company):
+        """Return the registered issuer of ``company`` when it is the only one."""
+        issuers = self.env["l10n_mx_cfdi.issuer"].search(
+            [("registered", "=", True), ("company_id", "=", company.id)]
+        )
+        return issuers if len(issuers) == 1 else issuers.browse()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Give customer documents the issuer of their own company.
+
+        ``default_get`` only knows the environment company; an invoice created
+        by code for another company (e.g. from a sale order) would get no
+        issuer, or the issuer of the user's current company and its RFC.
+        """
+        moves = super().create(vals_list)
+        for move in moves.filtered(
+            lambda m: m.move_type in ("out_invoice", "out_refund")
+            and m.issuer_id.company_id != m.company_id
+        ):
+            move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
+        return moves
+
+    @api.onchange("company_id")
+    def _onchange_company_id_l10n_mx_cfdi_issuer(self):
+        for move in self:
+            if move.issuer_id.company_id != move.company_id:
+                move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
 
     @api.onchange("partner_id")
     def _update_receiver(self):
