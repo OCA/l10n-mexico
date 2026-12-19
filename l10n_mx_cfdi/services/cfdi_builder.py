@@ -6,6 +6,7 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from satcfdi.create.cfd import cfdi40
+from satcfdi.create.compute import m_decimals
 
 # SAT c_TasaOCuota values are expressed with 6 decimal places (e.g. 0.160000).
 _TASA_QUANT = Decimal("0.000001")
@@ -67,7 +68,10 @@ def build_concepto_impuestos(taxes: list[dict] | None):
     )
 
 
-def build_concepto_from_item(item: dict) -> cfdi40.Concepto:
+def build_concepto_from_item(
+    item: dict, decimals: int | None = None
+) -> cfdi40.Concepto:
+    """Build a concept; ``decimals`` are the currency's decimal places."""
     impuestos = build_concepto_impuestos(item.get("Taxes"))
     kwargs = {
         "clave_prod_serv": item["ProductCode"],
@@ -82,6 +86,10 @@ def build_concepto_from_item(item: dict) -> cfdi40.Concepto:
     if item.get("Discount"):
         discount = _dec(item["Discount"])
         if discount:
+            # The SAT requires the discount with the currency's decimal
+            # places (49.50, not 49.5), like the amount satcfdi computes.
+            if decimals is not None:
+                discount = round(discount, decimals)
             kwargs["descuento"] = discount
     if impuestos is not None:
         kwargs["impuestos"] = impuestos
@@ -142,7 +150,9 @@ def build_comprobante(
         "emisor": build_emisor(issuer),
         "lugar_expedicion": lugar_expedicion,
         "receptor": build_receptor(receiver),
-        "conceptos": [build_concepto_from_item(item) for item in conceptos],
+        "conceptos": [
+            build_concepto_from_item(item, m_decimals(moneda)) for item in conceptos
+        ],
         "moneda": moneda,
         "tipo_cambio": tipo_cambio,
         "tipo_de_comprobante": tipo_de_comprobante,

@@ -278,6 +278,65 @@ class TestCFDIBuilder(TransactionCase):
         self.assertTrue(cfdi.get("InformacionGlobal"))
         self.assertEqual(cfdi.get("Exportacion"), "01")
 
+    def test_build_comprobante_discount_with_currency_decimals(self):
+        """A discount like 49.5 is written with two decimals (CFDI40112)."""
+        issuer = SimpleNamespace(
+            vat="EKU9003173C9",
+            fiscal_name="Issuer SA",
+            name="Issuer",
+            tax_regime=SimpleNamespace(code="601"),
+        )
+        receiver = {
+            "Rfc": "XAXX010101000",
+            "Name": "Publico",
+            "TaxZipCode": "06000",
+            "FiscalRegime": "616",
+            "CfdiUse": "S01",
+        }
+        conceptos = [
+            {
+                "ProductCode": "01010101",
+                "Quantity": 1,
+                "UnitCode": "H87",
+                "Description": "Item",
+                "UnitPrice": 247.49,
+                "Discount": 49.5,
+                "TaxObject": "02",
+                "Taxes": [
+                    {
+                        "Name": "IVA",
+                        "Rate": 0.16,
+                        "Base": 197.99,
+                        "Total": 31.68,
+                    }
+                ],
+            },
+            {
+                "ProductCode": "01010101",
+                "Quantity": 1,
+                "UnitCode": "H87",
+                "Description": "Item",
+                "UnitPrice": 600,
+                "Discount": 120,
+            },
+        ]
+        cfdi = cfdi_builder.build_comprobante(
+            issuer=issuer,
+            receiver=receiver,
+            conceptos=conceptos,
+            tipo_de_comprobante="I",
+            lugar_expedicion="06000",
+            forma_pago="01",
+            metodo_pago="PUE",
+            fecha="2024-01-01T12:00:00",
+        )
+        xml = cfdi.xml_bytes().decode()
+        self.assertIn('Descuento="49.50"', xml)
+        self.assertIn('Descuento="120.00"', xml)
+        self.assertIn('Descuento="169.50"', xml)
+        self.assertNotIn('Descuento="49.5"', xml)
+        self.assertEqual(str(cfdi.get("Total")), "709.67")
+
     def test_build_comprobante_omits_exportacion_when_none(self):
         issuer = SimpleNamespace(
             vat="EKU9003173C9",
