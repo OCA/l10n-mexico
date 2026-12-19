@@ -119,14 +119,12 @@ class AccountPayment(models.Model):
                 "FiscalRegime": receiver.tax_regime.code,
                 "TaxZipCode": receiver.zip,
             }
+            fecha = self.move_id._format_cfdi_date_str(self.date)
             global_information = None
             if receiver.vat == "XAXX010101000":
-                currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
-                global_information = {
-                    "Periodicity": "01",
-                    "Months": str(currentDateTime.month).rjust(2, "0"),
-                    "Year": currentDateTime.year,
-                }
+                global_information = self.move_id._l10n_mx_cfdi_global_information(
+                    fecha
+                )
                 receiver_data["TaxZipCode"] = issuer.zip
                 receiver_data["FiscalRegime"] = "616"
 
@@ -141,7 +139,7 @@ class AccountPayment(models.Model):
                 moneda="XXX",
                 serie=payment_cfdi.serie,
                 folio=payment_cfdi.folio,
-                fecha=self.move_id._format_cfdi_date_str(self.date),
+                fecha=fecha,
                 informacion_global=global_information,
                 complemento=payment_complement,
                 exportacion="01",

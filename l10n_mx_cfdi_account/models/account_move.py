@@ -162,8 +162,10 @@ class AccountMove(models.Model):
         """
         moves = super().create(vals_list)
         for move in moves.filtered(
-            lambda m: m.move_type in ("out_invoice", "out_refund")
-            and m.issuer_id.company_id != m.company_id
+            lambda m: (
+                m.move_type in ("out_invoice", "out_refund")
+                and m.issuer_id.company_id != m.company_id
+            )
         ):
             move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
         return moves
@@ -500,14 +502,10 @@ class AccountMove(models.Model):
             "FiscalRegime": self.receiver_id.tax_regime.code,
             "TaxZipCode": self.receiver_id.zip,
         }
+        fecha = self._format_cfdi_date_str(self.invoice_date)
         global_information = None
         if self.receiver_id.vat == "XAXX010101000":
-            currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
-            global_information = {
-                "Periodicity": "01",
-                "Months": str(currentDateTime.month).rjust(2, "0"),
-                "Year": currentDateTime.year,
-            }
+            global_information = self._l10n_mx_cfdi_global_information(fecha)
             receiver["TaxZipCode"] = self.issuer_id.zip
             receiver["FiscalRegime"] = "616"
 
@@ -523,7 +521,7 @@ class AccountMove(models.Model):
             tipo_cambio=tipo_cambio,
             forma_pago=self.payment_form_id.code,
             metodo_pago=self.payment_method_id.code,
-            fecha=self._format_cfdi_date_str(self.invoice_date),
+            fecha=fecha,
             informacion_global=global_information,
             cfdi_relacionados=self._get_cfdi_relacionados(),
             exportacion=exportacion,
@@ -664,6 +662,18 @@ class AccountMove(models.Model):
             document_dt = datetime.combine(document_date, now_utc_tz.time())
 
         return document_dt.strftime("%Y-%m-%dT%H:%M:%S")
+
+    @api.model
+    def _l10n_mx_cfdi_global_information(self, fecha):
+        """InformacionGlobal of a CFDI to PUBLICO EN GENERAL, for its own date.
+
+        The period is daily (``01``) and the month and year are those of the
+        CFDI date, ``fecha`` (``YYYY-MM-DDTHH:MM:SS`` in the user's timezone,
+        as ``_format_cfdi_date_str`` builds it). The server clock is in UTC:
+        taking them from it put the next month on CFDIs issued in Mexico in the
+        last hours of a month, and the next year on the 31st of December.
+        """
+        return {"Periodicity": "01", "Months": fecha[5:7], "Year": int(fecha[:4])}
 
     def gather_invoice_cfdi_items_data(self):
         """
@@ -1011,14 +1021,10 @@ class AccountMove(models.Model):
                 "FiscalRegime": receiver_partner.tax_regime.code,
                 "TaxZipCode": receiver_partner.zip,
             }
+            fecha = refund._format_cfdi_date_str(refund.invoice_date)
             global_information = None
             if receiver_partner.vat == "XAXX010101000":
-                currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
-                global_information = {
-                    "Periodicity": "01",
-                    "Months": str(currentDateTime.month).rjust(2, "0"),
-                    "Year": currentDateTime.year,
-                }
+                global_information = refund._l10n_mx_cfdi_global_information(fecha)
                 receiver["TaxZipCode"] = refund.issuer_id.zip
                 receiver["FiscalRegime"] = "616"
 
@@ -1033,7 +1039,7 @@ class AccountMove(models.Model):
                 tipo_cambio=tipo_cambio,
                 forma_pago=refund.payment_form_id.code,
                 metodo_pago=refund.payment_method_id.code,
-                fecha=refund._format_cfdi_date_str(refund.invoice_date),
+                fecha=fecha,
                 informacion_global=global_information,
                 cfdi_relacionados=cfdi_relacionados,
             )
@@ -1072,13 +1078,12 @@ class AccountMove(models.Model):
     def _add_global_information_to_cfdi_if_required(self, cfdi_data):
         """Legacy helper kept for callers that still edit dict payloads."""
         if self.receiver_id.vat == "XAXX010101000":
-            currentDateTime = datetime.now()  # noqa: DTZ005 - naive local time
-
-            cfdi_data["GlobalInformation"] = {
-                "Periodicity": "01",  # Daily periodicity
-                "Months": str(currentDateTime.month).rjust(2, "0"),
-                "Year": currentDateTime.year,
-            }
+            fecha = cfdi_data.get("Date") or self._format_cfdi_date_str(
+                self.invoice_date
+            )
+            cfdi_data["GlobalInformation"] = self._l10n_mx_cfdi_global_information(
+                fecha
+            )
 
             cfdi_data["Receiver"]["TaxZipCode"] = self.issuer_id.zip
             cfdi_data["Receiver"]["FiscalRegime"] = "616"

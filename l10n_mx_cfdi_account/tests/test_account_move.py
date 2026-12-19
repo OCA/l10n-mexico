@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import PropertyMock, patch
 
+from freezegun import freeze_time
 from lxml import etree
 
 from odoo import fields
@@ -647,6 +648,37 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.company.l10n_mx_cfdi_auto = True
         result = invoice.button_draft()
         self.assertNotIsInstance(result, dict)
+
+    def test_global_information_uses_the_cfdi_date(self):
+        move_model = self.env["account.move"]
+        self.assertEqual(
+            move_model._l10n_mx_cfdi_global_information("2026-12-31T23:30:00"),
+            {"Periodicity": "01", "Months": "12", "Year": 2026},
+        )
+        self.assertEqual(
+            move_model._l10n_mx_cfdi_global_information("2027-01-01T00:10:00"),
+            {"Periodicity": "01", "Months": "01", "Year": 2027},
+        )
+
+    # 2026-12-31 23:30 in Mexico (UTC-7) is already 2027-01-01 in UTC.
+    @freeze_time("2027-01-01 06:30:00")
+    def test_global_information_period_in_the_user_timezone(self):
+        """The period is the CFDI's, not the next one of the UTC clock."""
+        self.env.user.tz = "America/Mazatlan"
+        public_partner = self.env.ref(
+            "l10n_mx_cfdi.l10n_mx_cfdi_res_partner_publico_en_general"
+        )
+        public_partner.cfdi_use_id = self.env.ref("l10n_mx_catalogs.c_uso_cfdi_S01")
+        invoice = self._create_cfdi_invoice(
+            partner_id=public_partner.id,
+            receiver_id=public_partner.id,
+            cfdi_use_id=public_partner.cfdi_use_id.id,
+            invoice_date=fields.Date.to_date("2026-12-31"),
+        )
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(cfdi["Fecha"].strftime("%Y-%m-%d %H:%M"), "2026-12-31 23:30")
+        self.assertEqual(cfdi["InformacionGlobal"]["Meses"], "12")
+        self.assertEqual(cfdi["InformacionGlobal"]["Año"], 2026)
 
     def test_add_global_information_to_cfdi_if_required(self):
         public_partner = self.env.ref(
