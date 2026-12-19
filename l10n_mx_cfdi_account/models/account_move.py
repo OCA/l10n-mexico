@@ -69,7 +69,8 @@ class AccountMove(models.Model):
     issuer_id = fields.Many2one(
         "l10n_mx_cfdi.issuer",
         string="Emisor",
-        domain="[('registered', '=', True), ('company_id', '=', company_id)]",
+        domain="[('registered', '=', True), '|', ('company_id', '=', False), "
+        "('company_id', '=', company_id)]",
     )
     receiver_id = fields.Many2one("res.partner", string="Receptor", readonly=True)
 
@@ -164,16 +165,27 @@ class AccountMove(models.Model):
         for move in moves.filtered(
             lambda m: (
                 m.move_type in ("out_invoice", "out_refund")
-                and m.issuer_id.company_id != m.company_id
+                and m._l10n_mx_cfdi_issuer_of_other_company()
             )
         ):
             move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
         return moves
 
+    def _l10n_mx_cfdi_issuer_of_other_company(self):
+        """Whether the move has no issuer or the issuer of another company.
+
+        An issuer without a company is valid for any company.
+        """
+        self.ensure_one()
+        issuer_company = self.issuer_id.company_id
+        return not self.issuer_id or bool(
+            issuer_company and issuer_company != self.company_id
+        )
+
     @api.onchange("company_id")
     def _onchange_company_id_l10n_mx_cfdi_issuer(self):
         for move in self:
-            if move.issuer_id.company_id != move.company_id:
+            if move._l10n_mx_cfdi_issuer_of_other_company():
                 move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
 
     @api.onchange("partner_id")

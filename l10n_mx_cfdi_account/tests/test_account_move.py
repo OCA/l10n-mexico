@@ -291,6 +291,31 @@ class TestAccountMove(CFDIAccountTestCommon):
         )
         self.assertEqual(move.issuer_id, issuer)
 
+    def test_issuer_without_company_is_kept(self):
+        """An issuer without a company is valid for any company."""
+        self.issuer.company_id = False
+        move = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.customer.id,
+                "issuer_id": self.issuer.id,
+            }
+        )
+        self.assertEqual(move.issuer_id, self.issuer)
+        move._onchange_company_id_l10n_mx_cfdi_issuer()
+        self.assertEqual(move.issuer_id, self.issuer)
+        self.assertIn(
+            self.issuer,
+            self.env["l10n_mx_cfdi.issuer"].search(
+                [
+                    ("registered", "=", True),
+                    "|",
+                    ("company_id", "=", False),
+                    ("company_id", "=", move.company_id.id),
+                ]
+            ),
+        )
+
     def test_gather_invoice_cfdi_items_data(self):
         invoice = self._create_cfdi_invoice()
         items = invoice.gather_invoice_cfdi_items_data()
