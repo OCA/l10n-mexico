@@ -232,6 +232,37 @@ class TestAccountMove(CFDIAccountTestCommon):
         )
         self.assertNotIn("issuer_id", defaults)
 
+    def test_create_by_code_takes_the_receiver_cfdi_data(self):
+        """Like an invoice from a sale order: no onchange runs."""
+        self.customer.write(
+            {
+                "cfdi_use_id": self.env.ref("l10n_mx_catalogs.c_uso_cfdi_G03").id,
+                "payment_method_id": self.env.ref(
+                    "l10n_mx_catalogs.c_metodo_pago_PPD"
+                ).id,
+                "payment_form_id": self.env.ref("l10n_mx_catalogs.c_forma_pago_99").id,
+            }
+        )
+        move = self.env["account.move"].create(
+            {"move_type": "out_invoice", "partner_id": self.customer.id}
+        )
+        self.assertEqual(move.receiver_id, self.customer)
+        self.assertEqual(move.cfdi_use_id, self.customer.cfdi_use_id)
+        self.assertEqual(move.payment_method_id, self.customer.payment_method_id)
+        self.assertEqual(move.payment_form_id, self.customer.payment_form_id)
+
+    def test_create_by_code_keeps_the_values_given(self):
+        use = self.env.ref("l10n_mx_catalogs.c_uso_cfdi_S01")
+        self.customer.cfdi_use_id = self.env.ref("l10n_mx_catalogs.c_uso_cfdi_G03")
+        move = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.customer.id,
+                "cfdi_use_id": use.id,
+            }
+        )
+        self.assertEqual(move.cfdi_use_id, use)
+
     def test_gather_invoice_cfdi_items_data(self):
         invoice = self._create_cfdi_invoice()
         items = invoice.gather_invoice_cfdi_items_data()
