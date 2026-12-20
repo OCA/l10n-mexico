@@ -497,8 +497,24 @@ class Document(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            self._prepare_company_vals(vals)
             self._prepare_serie_folio_vals(vals)
         return super().create(vals_list)
+
+    @api.model
+    def _prepare_company_vals(self, vals):
+        """Give the document its issuer's company when none is given.
+
+        The default, the user's active company, filed the CFDI of another
+        company under it when the user works with several companies.
+        """
+        if not vals.get("company_id") and vals.get("issuer_id"):
+            company = (
+                self.env["l10n_mx_cfdi.issuer"].browse(vals["issuer_id"]).company_id
+            )
+            if company:
+                vals["company_id"] = company.id
+        return vals
 
     def publish(self, cfdi):
         self.ensure_one()

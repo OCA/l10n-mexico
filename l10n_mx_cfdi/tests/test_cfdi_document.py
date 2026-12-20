@@ -625,6 +625,19 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertTrue(document.folio)
         self.assertEqual(document.serie, "P")
 
+    def test_create_takes_the_issuer_company(self):
+        """The document belongs to its issuer's company, not the active one."""
+        company = self.env["res.company"].create({"name": "Issuer company"})
+        self.issuer.company_id = company
+        self.assertNotEqual(self.env.company, company)
+        self.assertEqual(self._create_document().company_id, company)
+        # An explicit company is kept.
+        document = self._create_document(folio="2", company_id=self.env.company.id)
+        self.assertEqual(document.company_id, self.env.company)
+        # An issuer without a company keeps the active company.
+        self.issuer.company_id = False
+        self.assertEqual(self._create_document(folio="3").company_id, self.env.company)
+
     def test_prepare_serie_folio_fallback_and_missing(self):
         Series = self.env["l10n_mx_cfdi.series"]
         Series.search([]).unlink()
