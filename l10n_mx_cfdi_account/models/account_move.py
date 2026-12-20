@@ -122,11 +122,6 @@ class AccountMove(models.Model):
     def default_get(self, field_names):
         defaults_dict = super().default_get(field_names)
         defaults_dict["receiver_id"] = defaults_dict.get("partner_id")
-        if self.partner_id and not self.receiver_id:
-            self.receiver_id = self.partner_id
-            self.cfdi_use_id = self.partner_id.cfdi_use_id
-            self.payment_method_id = self.partner_id.payment_method_id
-            self.payment_form_id = self.partner_id.payment_form_id
 
         # Prefer the only registered issuer of the move's company: a user with
         # several companies sees several issuers. Fall back to the only one.
@@ -161,6 +156,8 @@ class AccountMove(models.Model):
         by code for another company (e.g. from a sale order) would get no
         issuer, or the issuer of the user's current company and its RFC.
         """
+        for vals in vals_list:
+            self._l10n_mx_cfdi_prepare_receiver_vals(vals)
         moves = super().create(vals_list)
         for move in moves.filtered(
             lambda m: (
@@ -181,6 +178,26 @@ class AccountMove(models.Model):
         return not self.issuer_id or bool(
             issuer_company and issuer_company != self.company_id
         )
+
+    @api.model
+    def _l10n_mx_cfdi_prepare_receiver_vals(self, vals):
+        """Give a customer document created by code its receiver and CFDI data.
+
+        In the form, the partner onchange sets the receiver and copies its use
+        of CFDI, payment method and payment form. A document created by code
+        (e.g. from a sale order) gets no onchange, and ``default_get`` cannot
+        read the partner of a record that does not exist yet. Values given,
+        even empty, are kept.
+        """
+        move_type = vals.get("move_type") or self.env.context.get("default_move_type")
+        if move_type not in ("out_invoice", "out_refund") or not vals.get("partner_id"):
+            return vals
+        vals.setdefault("receiver_id", vals["partner_id"])
+        receiver = self.env["res.partner"].browse(vals["receiver_id"])
+        for field_name in ("cfdi_use_id", "payment_method_id", "payment_form_id"):
+            if field_name not in vals and receiver[field_name]:
+                vals[field_name] = receiver[field_name].id
+        return vals
 
     @api.onchange("company_id")
     def _onchange_company_id_l10n_mx_cfdi_issuer(self):
