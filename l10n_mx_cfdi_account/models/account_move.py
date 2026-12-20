@@ -288,6 +288,18 @@ class AccountMove(models.Model):
         ):
             refund.create_refund_cfdi()
 
+    def _l10n_mx_cfdi_create_compensation_cfdi(self, partial):
+        """Stamp the compensation of this invoice paid by a credit note balance.
+
+        A hook: a module that stamps later than the reconciliation (e.g. a
+        point of sale) can skip it here and call
+        ``partial._l10n_mx_cfdi_create_payment_cfdi("17", date)`` then.
+        """
+        self.ensure_one()
+        return partial._l10n_mx_cfdi_create_payment_cfdi(
+            "17", fields.Date.context_today(self)
+        )
+
     def _l10n_mx_cfdi_published_refund_cfdi(self):
         self.ensure_one()
         return self.related_cert_ids.filtered_domain(

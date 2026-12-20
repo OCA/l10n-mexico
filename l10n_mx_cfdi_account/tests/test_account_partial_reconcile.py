@@ -1,6 +1,9 @@
+from decimal import Decimal
 from unittest.mock import patch
 
-from .common import CFDIAccountTestCommon
+from odoo import fields
+
+from .common import ACTIVE_CFDI_RESPONSE, CFDIAccountTestCommon
 
 
 class TestAccountPartialReconcile(CFDIAccountTestCommon):
@@ -81,3 +84,154 @@ class TestAccountPartialReconcile(CFDIAccountTestCommon):
             payment.move_id.line_ids.remove_move_reconcile()
         mocked.assert_not_called()
         self.assertEqual(document.state, "published")
+
+
+class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
+    """Payment complements without an account.payment (NC-3 and POS-4)."""
+
+    def _ppd(self):
+        return {
+            "payment_method_id": self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+        }
+
+    def _stamped(self, uuid, **vals):
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice(**vals))
+        document = self._create_document(
+            type="I",
+            state="published",
+            uuid=uuid,
+            related_invoice_id=invoice.id,
+            receiver_id=invoice.receiver_id.id,
+        )
+        invoice.related_cert_ids = [(4, document.id)]
+        return invoice
+
+    def _stamped_refund(self, uuid, origin=None):
+        refund = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(move_type="out_refund")
+        )
+        if origin:
+            refund.reversed_entry_id = origin
+        document = self._create_document(
+            type="E",
+            state="published",
+            uuid=uuid,
+            related_invoice_id=refund.id,
+            receiver_id=refund.receiver_id.id,
+        )
+        refund.related_cert_ids = [(4, document.id)]
+        return refund
+
+    def _receivable(self, move):
+        return move.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+
+    def _capture(self):
+        captured = []
+
+        def _create_cfdi(cfdi, issuer=None):
+            captured.append(cfdi)
+            return ACTIVE_CFDI_RESPONSE
+
+        return captured, patch.object(
+            type(self.service), "create_cfdi", side_effect=_create_cfdi
+        )
+
+    def test_refund_balance_on_other_ppd_invoice_is_a_compensation(self):
+        origin = self._stamped("aaaaaaaa-0000-0000-0000-000000000001")
+        refund = self._stamped_refund("aaaaaaaa-0000-0000-0000-000000000002", origin)
+        invoice = self._stamped("aaaaaaaa-0000-0000-0000-000000000003", **self._ppd())
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        partial = self._receivable(invoice).matched_credit_ids
+        complement = partial._l10n_mx_cfdi_payment_cfdi_documents()
+        self.assertEqual(len(complement), 1)
+        self.assertIn(complement, invoice.related_cert_ids)
+        self.assertEqual(captured[-1]["TipoDeComprobante"], "P")
+        pago = captured[-1]["Complemento"]["Pago"][0]
+        self.assertEqual(pago["FormaDePagoP"], "17")
+        self.assertEqual(pago["MonedaP"], refund.currency_id.name)
+        self.assertEqual(pago["FechaPago"].date(), fields.Date.context_today(invoice))
+        docto = pago["DoctoRelacionado"][0]
+        self.assertEqual(docto["IdDocumento"], "aaaaaaaa-0000-0000-0000-000000000003")
+        self.assertEqual(docto["ImpPagado"], Decimal(str(invoice.amount_total)))
+        self.assertEqual(docto["ImpSaldoAnt"], Decimal(str(invoice.amount_total)))
+        self.assertEqual(docto["NumParcialidad"], 1)
+
+    def test_refund_on_its_origin_has_no_compensation(self):
+        origin = self._stamped("bbbbbbbb-0000-0000-0000-000000000001", **self._ppd())
+        refund = self._stamped_refund("bbbbbbbb-0000-0000-0000-000000000002", origin)
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(origin) + self._receivable(refund)).reconcile()
+        self.assertFalse(captured)
+        self.assertFalse(
+            self._receivable(
+                origin
+            ).matched_credit_ids._l10n_mx_cfdi_payment_cfdi_documents()
+        )
+
+    def test_refund_balance_on_pue_invoice_has_no_compensation(self):
+        refund = self._stamped_refund("cccccccc-0000-0000-0000-000000000001")
+        invoice = self._stamped("cccccccc-0000-0000-0000-000000000002")
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        self.assertFalse(captured)
+
+    def test_unreconcile_cancels_the_compensation_not_the_credit_note(self):
+        refund = self._stamped_refund("dddddddd-0000-0000-0000-000000000001")
+        invoice = self._stamped("dddddddd-0000-0000-0000-000000000002", **self._ppd())
+        self.company.l10n_mx_cfdi_auto = True
+        _captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        complement = self._receivable(
+            invoice
+        ).matched_credit_ids._l10n_mx_cfdi_payment_cfdi_documents()
+        self.assertTrue(complement)
+        document_class = type(complement)
+        with patch.object(document_class, "cancel", autospec=True) as cancel:
+            self._receivable(invoice).remove_move_reconcile()
+        cancel.assert_called_once_with(complement, "02")
+
+    def test_statement_line_payment_complement(self):
+        """The cash of a point of sale is a statement line, not a payment."""
+        invoice = self._stamped("eeeeeeee-0000-0000-0000-000000000001", **self._ppd())
+        journal = self.env["account.journal"].search(
+            [("type", "in", ("cash", "bank")), ("company_id", "=", self.company.id)],
+            limit=1,
+        ) or self.env["account.journal"].create(
+            {"name": "Caja de prueba", "type": "cash", "code": "CJPR"}
+        )
+        line = self.env["account.bank.statement.line"].create(
+            {
+                "journal_id": journal.id,
+                "date": fields.Date.today(),
+                "payment_ref": "Efectivo",
+                "partner_id": invoice.partner_id.id,
+                "amount": invoice.amount_total,
+                "counterpart_account_id": self._receivable(invoice).account_id.id,
+            }
+        )
+        (self._receivable(invoice) + self._receivable(line.move_id)).reconcile()
+        captured, mocked = self._capture()
+        with mocked:
+            documents = line._l10n_mx_cfdi_create_payment_cfdi("01")
+        self.assertEqual(len(documents), 1)
+        self.assertIn(documents, invoice.related_cert_ids)
+        pago = captured[-1]["Complemento"]["Pago"][0]
+        self.assertEqual(pago["FormaDePagoP"], "01")
+        self.assertEqual(pago["Monto"], Decimal(str(invoice.amount_total)))
+        # Calling it again does not stamp it twice.
+        with mocked:
+            self.assertEqual(line._l10n_mx_cfdi_create_payment_cfdi("01"), documents)
+        self.assertEqual(len(captured), 1)
+        with patch.object(type(documents), "cancel", autospec=True) as cancel:
+            self._receivable(invoice).remove_move_reconcile()
+        cancel.assert_called_once_with(documents, "02")

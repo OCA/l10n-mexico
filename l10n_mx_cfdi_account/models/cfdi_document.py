@@ -28,6 +28,16 @@ class Document(models.Model):
     related_payment_id = fields.Many2one(
         "account.payment", string="Pago relacionado", readonly=True
     )
+    # Payment complements without an account.payment (a compensation or a bank
+    # statement line): the reconciliation they pay. It is cancelled with it.
+    related_partial_reconcile_id = fields.Many2one(
+        "account.partial.reconcile",
+        string="Conciliación relacionada",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+        index="btree_not_null",
+    )
 
     ###
     # Computed fields generation functions
@@ -187,6 +197,18 @@ class Document(models.Model):
         if "related_payment_id" in vals:
             payment = self.env["account.payment"].browse(vals["related_payment_id"])
             document_name = payment.name
+
+        if vals.get("related_partial_reconcile_id"):
+            payment_move = (
+                self.env["account.partial.reconcile"]
+                .browse(vals["related_partial_reconcile_id"])
+                .credit_move_id.move_id
+            )
+            if payment_move.move_type == "out_refund":
+                # The credit note's name is the serie and folio of its own CFDI:
+                # the CFDI series, if any, gives them (l10n_mx_cfdi).
+                return
+            document_name = payment_move.name
 
         if not document_name:
             raise UserError(self.env._("Unable to determine the origin document name."))

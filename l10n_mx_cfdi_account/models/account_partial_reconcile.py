@@ -1,4 +1,10 @@
+from datetime import datetime
+from decimal import Decimal
+
+from satcfdi.create.cfd import pago20
+
 from odoo import models
+from odoo.exceptions import UserError
 
 
 class AccountPartialReconcile(models.Model):
@@ -41,17 +47,23 @@ class AccountPartialReconcile(models.Model):
                 ):
                     move.create_refund_cfdi()
 
+        res._l10n_mx_cfdi_stamp_compensations()
         return res
 
     def unlink(self):
         """Cancel related Payments CFDI if any.
 
         The CFDI of a credit note is not cancelled: removing where its balance
-        was applied does not change the credit note.
+        was applied does not change the credit note. The payment complement
+        stamped from this reconciliation (a compensation or a bank statement
+        line) is cancelled, with reason 02.
         """
 
         move_line_ids = self.debit_move_id | self.credit_move_id
+        reconcile_cfdis = self._l10n_mx_cfdi_payment_cfdi_documents()
         res = super().unlink()
+        for cfdi in reconcile_cfdis:
+            cfdi.cancel("02")
 
         if self.env.company.l10n_mx_cfdi_auto:
             for move in move_line_ids.move_id:
@@ -64,3 +76,156 @@ class AccountPartialReconcile(models.Model):
                             payment.cancel_payment_cfdi()
 
         return res
+
+    def _l10n_mx_cfdi_payment_cfdi_documents(self):
+        """Published payment complements stamped from these reconciliations."""
+        if not self:
+            return self.env["l10n_mx_cfdi.document"]
+        return self.env["l10n_mx_cfdi.document"].search(
+            [
+                ("related_partial_reconcile_id", "in", self.ids),
+                ("type", "=", "P"),
+                ("state", "=", "published"),
+            ]
+        )
+
+    def _l10n_mx_cfdi_stamp_compensations(self):
+        """Stamp a compensation when a credit note's balance pays a PPD invoice.
+
+        The balance of a credit note applied to another invoice is a payment
+        of that invoice, with SAT payment form 17 (compensation), dated when it
+        is applied. Applied to the invoice it reverses, it is not: its CFDI,
+        related to that invoice, already lowers its balance.
+        """
+        for partial in self:
+            invoice = partial.debit_move_id.move_id
+            refund = partial.credit_move_id.move_id
+            if (
+                refund.move_type == "out_refund"
+                and invoice.move_type == "out_invoice"
+                and invoice != refund.reversed_entry_id
+                and invoice.l10n_mx_cfdi_auto
+                and invoice.cfdi_required
+                and invoice.payment_method_id.code == "PPD"
+                and invoice.cfdi_document_id
+                and refund._l10n_mx_cfdi_published_refund_cfdi()
+            ):
+                invoice._l10n_mx_cfdi_create_compensation_cfdi(partial)
+
+    def _l10n_mx_cfdi_create_payment_cfdi(self, payment_form, payment_date):
+        """Stamp the payment complement of the invoice this reconciliation pays.
+
+        For payments without an ``account.payment``: the balance of a credit
+        note applied to another invoice, or a bank statement line, such as the
+        cash of a point of sale. The payment is the credit side: its amount and
+        currency; the invoice, a stamped PPD customer invoice, the debit side.
+
+        :param payment_form: SAT payment form code (FormaDePagoP), e.g. "17"
+        :param payment_date: date of the payment (FechaPago)
+        :return: the ``l10n_mx_cfdi.document`` of type P
+        """
+        self.ensure_one()
+        existing = self._l10n_mx_cfdi_payment_cfdi_documents()
+        if existing:
+            return existing
+        invoice = self.debit_move_id.move_id
+        invoice_cfdi = invoice.related_cert_ids.filtered_domain(
+            [("type", "=", "I"), ("state", "=", "published")]
+        )[:1]
+        if (
+            invoice.move_type != "out_invoice"
+            or invoice.payment_method_id.code != "PPD"
+            or not invoice_cfdi
+        ):
+            raise UserError(
+                self.env._(
+                    "A payment complement can only be stamped for a stamped PPD "
+                    "customer invoice."
+                )
+            )
+        Payment = self.env["account.payment"]
+        currency = self.credit_currency_id
+        amount = self.credit_amount_currency
+        amount_paid = self.debit_amount_currency
+        # The balance before this payment: the earlier ones are already paid.
+        earlier = invoice.line_ids.matched_credit_ids.filtered(lambda p: p.id < self.id)
+        previous_balance = invoice.amount_total - sum(
+            earlier.mapped("debit_amount_currency")
+        )
+        objeto_imp, impuestos_dr = Payment._l10n_mx_cfdi_impuestos_dr(
+            amount_paid, invoice, previous_balance
+        )
+        company = invoice.company_id
+        if invoice.currency_id == currency:
+            equivalencia = Decimal(1)
+        else:
+            equivalencia = Decimal(
+                str(
+                    currency._convert(1.0, invoice.currency_id, company, payment_date)
+                    or 1.0
+                )
+            ).quantize(Decimal("0.0000000001"))
+        payments_cfdi = invoice.related_cert_ids.filtered_domain(
+            [("type", "=", "P"), ("state", "=", "published")]
+        )
+        docto = pago20.DoctoRelacionado(
+            id_documento=invoice_cfdi.uuid,
+            moneda_dr=invoice.currency_id.name,
+            num_parcialidad=len(payments_cfdi) + 1,
+            imp_saldo_ant=Payment._cfdi_amount(previous_balance, invoice.currency_id),
+            imp_pagado=Payment._cfdi_amount(amount_paid, invoice.currency_id),
+            objeto_imp_dr=objeto_imp,
+            serie=invoice_cfdi.serie or None,
+            folio=invoice_cfdi.folio or None,
+            equivalencia_dr=equivalencia,
+            impuestos_dr=impuestos_dr,
+        )
+        docto["MetodoDePagoDR"] = invoice.payment_method_id.code
+        fecha = invoice._format_cfdi_date_str(payment_date)
+        if currency.name == "MXN":
+            tipo_cambio = Decimal(1)
+        else:
+            tipo_cambio = Decimal(
+                str(
+                    currency._convert(1.0, company.currency_id, company, payment_date)
+                    or 1.0
+                )
+            )
+        monto = Payment._cfdi_amount(amount, currency)
+        pago = pago20.Pago(
+            # CFDI dates are naive local times, as the SAT defines them
+            fecha_pago=datetime.strptime(fecha, "%Y-%m-%dT%H:%M:%S"),  # noqa: DTZ007
+            forma_de_pago_p=getattr(payment_form, "code", payment_form),
+            moneda_p=currency.name,
+            monto=monto,
+            tipo_cambio_p=tipo_cambio,
+            docto_relacionado=[docto],
+        )
+        pagos = pago20.Pagos(pago=[pago])
+        if invoice.currency_id == currency:
+            # satcfdi recomputes Monto from ImpPagado/EquivalenciaDR.
+            pagos["Pago"][0]["Monto"] = monto
+        pagos["Totales"] = Payment._l10n_mx_cfdi_pagos_totales(pagos)
+
+        issuer = invoice.issuer_id
+        receiver = invoice.receiver_id or invoice.partner_id
+        document = self.env["l10n_mx_cfdi.document"].create(
+            {
+                "type": "P",
+                "issuer_id": issuer.id,
+                "receiver_id": receiver.id,
+                "related_partial_reconcile_id": self.id,
+            }
+        )
+        try:
+            document.publish(
+                Payment._l10n_mx_cfdi_payment_comprobante(
+                    issuer, receiver, pagos, fecha, document.serie, document.folio
+                )
+            )
+            invoice.related_cert_ids |= document
+            invoice._l10n_mx_cfdi_post_document_attachments(document)
+        except Exception:
+            document.unlink()
+            raise
+        return document
