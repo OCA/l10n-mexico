@@ -112,11 +112,6 @@ class AccountPayment(models.Model):
 
         try:
             fecha = self.move_id._format_cfdi_date_str(self.date)
-            global_information = None
-            if receiver.vat == "XAXX010101000":
-                global_information = self.move_id._l10n_mx_cfdi_global_information(
-                    fecha
-                )
             cfdi = self._l10n_mx_cfdi_payment_comprobante(
                 issuer,
                 receiver,
@@ -124,7 +119,6 @@ class AccountPayment(models.Model):
                 fecha,
                 payment_cfdi.serie,
                 payment_cfdi.folio,
-                informacion_global=global_information,
             )
 
             payment_cfdi.publish(cfdi)
@@ -277,9 +271,15 @@ class AccountPayment(models.Model):
 
     @api.model
     def _l10n_mx_cfdi_payment_comprobante(
-        self, issuer, receiver, pagos, fecha, serie, folio, informacion_global=None
+        self, issuer, receiver, pagos, fecha, serie, folio
     ):
-        """Comprobante of type P with the ``pagos`` complement."""
+        """Comprobante of type P with the ``pagos`` complement.
+
+        To the generic RFC (XAXX010101000) it has no InformacionGlobal, which
+        belongs to the global Ingreso CFDI: Finkok rejects it elsewhere
+        (CFDI40130), and the payment complements to the generic RFC it has
+        stamped have none.
+        """
         receiver_data = {
             "Name": receiver.name,
             "Rfc": receiver.vat,
@@ -304,7 +304,6 @@ class AccountPayment(models.Model):
             serie=serie or None,
             folio=folio or None,
             fecha=fecha,
-            informacion_global=informacion_global,
             complemento=pagos,
             exportacion="01",
         )

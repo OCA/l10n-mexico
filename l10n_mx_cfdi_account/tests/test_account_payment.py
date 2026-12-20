@@ -128,7 +128,9 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with patch.object(type(self.service), "create_cfdi", side_effect=_capture):
             payment.create_payment_cfdi()
         self.assertTrue(payment.related_cert_ids)
-        self.assertTrue(captured["cfdi"].get("InformacionGlobal"))
+        # InformacionGlobal is for the global Ingreso CFDI, not a complement.
+        self.assertFalse(captured["cfdi"].get("InformacionGlobal"))
+        self.assertNotIn(b"InformacionGlobal", captured["cfdi"].xml_bytes())
         self.assertEqual(captured["cfdi"]["Receptor"]["RegimenFiscalReceptor"], "616")
 
     def test_create_payment_cfdi_legacy_receiver(self):
