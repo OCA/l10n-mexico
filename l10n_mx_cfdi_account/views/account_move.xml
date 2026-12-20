@@ -62,7 +62,7 @@
                         string="Generar CFDI"
                         class="btn btn-info btn-sm"
                         groups="account.group_account_invoice"
-                        invisible="state != 'posted' or l10n_mx_cfdi_auto or cfdi_document_id"
+                        invisible="state != 'posted' or cfdi_document_id or (l10n_mx_cfdi_auto and not cfdi_required)"
                     />
                 </div>
             </field>
