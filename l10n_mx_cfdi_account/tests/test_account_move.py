@@ -7,6 +7,7 @@ from lxml import etree
 
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
+from odoo.tests.common import mute_logger
 
 from .common import ACTIVE_CFDI_RESPONSE, SAMPLE_CFDI_XML, CFDIAccountTestCommon
 
@@ -231,6 +232,42 @@ class TestAccountMove(CFDIAccountTestCommon):
             .default_get(["issuer_id"])
         )
         self.assertNotIn("issuer_id", defaults)
+
+    def test_orphan_stamp_is_reused_on_retry(self):
+        """A stamp whose transaction was rolled back is not issued twice."""
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        with self._mock_cfdi_publish():
+            invoice.action_generate_cfdi()
+        document = invoice.cfdi_document_id
+        uuid = document.uuid
+        # What a rollback after the stamp leaves: the stamp log, no document.
+        invoice.related_cert_ids = [(3, document.id)]
+        document.unlink()
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            side_effect=AssertionError("stamped twice"),
+        ):
+            invoice.action_generate_cfdi()
+        self.assertEqual(invoice.cfdi_document_id.uuid, uuid)
+        self.assertEqual(invoice.cfdi_document_id.state, "published")
+
+    @mute_logger("odoo.addons.l10n_mx_cfdi_account.models.cfdi_document")
+    def test_failed_step_after_the_stamp_keeps_the_cfdi(self):
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        with (
+            self._mock_cfdi_publish(),
+            patch.object(
+                type(invoice),
+                "_l10n_mx_cfdi_post_document_attachments",
+                side_effect=ValueError("no attachments"),
+            ),
+        ):
+            invoice.action_generate_cfdi()
+        self.assertEqual(invoice.cfdi_document_id.state, "published")
+        self.assertTrue(
+            any("no attachments" in (m.body or "") for m in invoice.message_ids)
+        )
 
     def test_gather_invoice_cfdi_items_data(self):
         invoice = self._create_cfdi_invoice()
