@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_mx_cfdi_stamp_log_list_view" model="ir.ui.view">
+        <field name="name">l10n_mx_cfdi.stamp_log.list</field>
+        <field name="model">l10n_mx_cfdi.stamp_log</field>
+        <field name="arch" type="xml">
+            <list
+                decoration-danger="state == 'orphan'"
+                decoration-muted="state in ('linked', 'canceled')"
+            >
+                <field name="create_date" string="Timbrado" />
+                <field name="uuid" />
+                <field name="document_type" />
+                <field name="serie" />
+                <field name="folio" />
+                <field name="total" />
+                <field name="issuer_vat" />
+                <field name="receiver_vat" />
+                <field name="origin_name" />
+                <field name="document_id" />
+                <field name="state" widget="badge" />
+            </list>
+        </field>
+    </record>
+
+    <record id="l10n_mx_cfdi_stamp_log_form_view" model="ir.ui.view">
+        <field name="name">l10n_mx_cfdi.stamp_log.form</field>
+        <field name="model">l10n_mx_cfdi.stamp_log</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_cancel_at_sat"
+                        type="object"
+                        string="Cancelar en el SAT"
+                        class="btn-primary"
+                        invisible="state != 'orphan' or document_id"
+                        confirm="El CFDI se cancelará en el SAT con el motivo 02. ¿Continuar?"
+                    />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="uuid" />
+                            <field name="document_type" />
+                            <field name="serie" />
+                            <field name="folio" />
+                            <field name="total" />
+                            <field name="create_date" string="Timbrado" />
+                        </group>
+                        <group>
+                            <field name="issuer_vat" />
+                            <field name="receiver_vat" />
+                            <field name="origin_model" />
+                            <field name="origin_res_id" />
+                            <field name="origin_name" />
+                            <field name="document_id" />
+                            <field name="xml_file" filename="xml_filename" />
+                            <field name="xml_filename" invisible="1" />
+                            <field
+                                name="cancel_message"
+                                invisible="not cancel_message"
+                            />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="l10n_mx_cfdi_stamp_log_search_view" model="ir.ui.view">
+        <field name="name">l10n_mx_cfdi.stamp_log.search</field>
+        <field name="model">l10n_mx_cfdi.stamp_log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="uuid" />
+                <field name="origin_name" />
+                <field name="receiver_vat" />
+                <filter
+                    name="orphan"
+                    string="Huérfanos"
+                    domain="[('state', '=', 'orphan')]"
+                />
+                <filter
+                    name="pending"
+                    string="Por revisar"
+                    domain="[('state', '=', 'pending')]"
+                />
+            </search>
+        </field>
+    </record>
+
+    <record id="l10n_mx_cfdi_stamp_log_action" model="ir.actions.act_window">
+        <field name="name">Bitácora de timbres</field>
+        <field name="res_model">l10n_mx_cfdi.stamp_log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="l10n_mx_cfdi_stamp_log_search_view" />
+        <field name="context">{'search_default_orphan': 1}</field>
+    </record>
+
+    <menuitem
+        id="cfdi_stamp_log_menu"
+        name="Bitácora de timbres"
+        parent="l10n_mx_cfdi.cfdi_menu"
+        groups="base.group_system"
+        action="l10n_mx_cfdi_stamp_log_action"
+    />
+</odoo>
