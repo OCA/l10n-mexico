@@ -1088,9 +1088,10 @@ class AccountMove(models.Model):
                 "TaxZipCode": receiver_partner.zip,
             }
             fecha = refund._format_cfdi_date_str(refund.invoice_date)
-            global_information = None
             if receiver_partner.vat == "XAXX010101000":
-                global_information = refund._l10n_mx_cfdi_global_information(fecha)
+                # No InformacionGlobal: it belongs to the global Ingreso CFDI,
+                # and Finkok rejects a credit note that carries it (CFDI40130).
+                # The credit note is related to its invoice, which has it.
                 receiver["TaxZipCode"] = refund.issuer_id.zip
                 receiver["FiscalRegime"] = "616"
 
@@ -1106,7 +1107,6 @@ class AccountMove(models.Model):
                 forma_pago=refund.payment_form_id.code,
                 metodo_pago=refund.payment_method_id.code,
                 fecha=fecha,
-                informacion_global=global_information,
                 cfdi_relacionados=cfdi_relacionados,
             )
 

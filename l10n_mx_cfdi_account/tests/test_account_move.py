@@ -906,8 +906,13 @@ class TestAccountMove(CFDIAccountTestCommon):
 
         with patch.object(type(self.service), "create_cfdi", side_effect=_capture):
             refund.create_refund_cfdi()
-        self.assertTrue(captured["cfdi"].get("InformacionGlobal"))
+        # InformacionGlobal is for the global Ingreso CFDI, not a credit note.
+        self.assertFalse(captured["cfdi"].get("InformacionGlobal"))
+        self.assertEqual(captured["cfdi"]["TipoDeComprobante"], "E")
         self.assertEqual(captured["cfdi"]["Receptor"]["RegimenFiscalReceptor"], "616")
+        self.assertEqual(
+            captured["cfdi"]["Receptor"]["DomicilioFiscalReceptor"], self.issuer.zip
+        )
         self.assertTrue(captured["cfdi"].get("CfdiRelacionados"))
 
     def test_create_refund_cfdi_relations_from_reversed_entry(self):
