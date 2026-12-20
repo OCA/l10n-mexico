@@ -254,6 +254,46 @@ class AccountMove(models.Model):
 
         return res
 
+    def _post(self, soft=True):
+        """Refuse to post a customer document with the issuer of another company."""
+        self._l10n_mx_cfdi_check_issuer_company()
+        return super()._post(soft=soft)
+
+    def _l10n_mx_cfdi_check_issuer_company(self):
+        """Refuse to post a customer document with the issuer of another company.
+
+        Its CFDI would carry the RFC of the other company. An issuer without a
+        company is valid for any company.
+        """
+        for move in self.filtered(
+            lambda m: m.move_type in ("out_invoice", "out_refund")
+            and m.cfdi_required
+            and m.issuer_id.company_id
+            and m.issuer_id.company_id != m.company_id
+        ):
+            raise UserError(
+                self.env._(
+                    "The issuer %(issuer)s belongs to %(issuer_company)s, not to "
+                    "%(company)s, the company of %(move)s.",
+                    issuer=move.issuer_id.display_name,
+                    issuer_company=move.issuer_id.company_id.display_name,
+                    company=move.company_id.display_name,
+                    move=move.display_name,
+                )
+            )
+
+    def write(self, vals):
+        """Changing the company of a draft customer document changes its issuer."""
+        res = super().write(vals)
+        if "company_id" in vals:
+            for move in self.filtered(
+                lambda m: m.move_type in ("out_invoice", "out_refund")
+                and m.state == "draft"
+                and m._l10n_mx_cfdi_issuer_of_other_company()
+            ):
+                move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
+        return res
+
     def _l10n_mx_edi_cfdi_invoice_append_addenda(self, cfdi, addenda):
         """Append an addenda block to a signed CFDI (Enterprise-compatible).
 
