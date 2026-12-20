@@ -1,4 +1,5 @@
 import base64
+import functools
 import logging
 from collections import defaultdict
 from datetime import datetime
@@ -550,25 +551,24 @@ class AccountMove(models.Model):
         )
 
         try:
-            cfdi = self._gather_invoice_cfdi_data()
-            cert.publish(cfdi)
-            self._l10n_mx_edi_cfdi_apply_partner_addenda(cert)
-            self._register_cfdi_document_relations(
-                cert,
-                self.cfdi_document_relations,
-                self.cfdi_document_relation_type,
-            )
-
-            self.update(
-                {
-                    "related_cert_ids": [(4, cert.id)],
-                }
-            )
-            self._l10n_mx_cfdi_post_document_attachments(cert)
-
+            cert.publish(self._gather_invoice_cfdi_data())
         except Exception:
             cert.unlink()
             raise
+        # Stamped: from here on nothing may drop the document.
+        self.update({"related_cert_ids": [(4, cert.id)]})
+        cert._l10n_mx_cfdi_after_stamp(
+            self,
+            [
+                lambda: self._l10n_mx_edi_cfdi_apply_partner_addenda(cert),
+                lambda: self._register_cfdi_document_relations(
+                    cert,
+                    self.cfdi_document_relations,
+                    self.cfdi_document_relation_type,
+                ),
+                lambda: self._l10n_mx_cfdi_post_document_attachments(cert),
+            ],
+        )
 
     def _validate_invoice_cfdi_required_fields(self):
         """
@@ -1190,25 +1190,39 @@ class AccountMove(models.Model):
 
             try:
                 refund_cfdi.publish(cfdi)
-                refund._l10n_mx_edi_cfdi_apply_partner_addenda(refund_cfdi)
-                refund._register_cfdi_document_relations(
-                    refund_cfdi, related_cfdis, relation_type
-                )
-
-                refund.update(
-                    {
-                        "related_cert_ids": [(4, refund_cfdi.id)],
-                    }
-                )
-                refund._l10n_mx_cfdi_post_document_attachments(refund_cfdi)
-
-                for cfdi_doc in related_cfdis:
-                    if cfdi_doc.related_invoice_id:
-                        cfdi_doc.related_invoice_id.related_cert_ids |= refund_cfdi
-
             except Exception:
                 refund_cfdi.unlink()
                 raise
+            # Stamped: from here on nothing may drop the document.
+            refund.update({"related_cert_ids": [(4, refund_cfdi.id)]})
+            refund_cfdi._l10n_mx_cfdi_after_stamp(
+                refund,
+                [
+                    functools.partial(
+                        refund._l10n_mx_edi_cfdi_apply_partner_addenda, refund_cfdi
+                    ),
+                    functools.partial(
+                        refund._register_cfdi_document_relations,
+                        refund_cfdi,
+                        related_cfdis,
+                        relation_type,
+                    ),
+                    functools.partial(
+                        refund._l10n_mx_cfdi_post_document_attachments, refund_cfdi
+                    ),
+                    functools.partial(
+                        refund._l10n_mx_cfdi_link_to_related_invoices,
+                        refund_cfdi,
+                        related_cfdis,
+                    ),
+                ],
+            )
+
+    @api.model
+    def _l10n_mx_cfdi_link_to_related_invoices(self, refund_cfdi, related_cfdis):
+        for cfdi_doc in related_cfdis:
+            if cfdi_doc.related_invoice_id:
+                cfdi_doc.related_invoice_id.related_cert_ids |= refund_cfdi
 
     def _add_global_information_to_cfdi_if_required(self, cfdi_data):
         """Legacy helper kept for callers that still edit dict payloads."""

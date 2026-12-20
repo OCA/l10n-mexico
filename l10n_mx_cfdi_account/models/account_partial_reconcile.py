@@ -1,3 +1,4 @@
+import functools
 from datetime import datetime
 from decimal import Decimal
 
@@ -229,9 +230,17 @@ class AccountPartialReconcile(models.Model):
                     issuer, receiver, pagos, fecha, document.serie, document.folio
                 )
             )
-            invoice.related_cert_ids |= document
-            invoice._l10n_mx_cfdi_post_document_attachments(document)
         except Exception:
             document.unlink()
             raise
+        # Stamped: from here on nothing may drop the document.
+        invoice.related_cert_ids |= document
+        document._l10n_mx_cfdi_after_stamp(
+            invoice,
+            [
+                functools.partial(
+                    invoice._l10n_mx_cfdi_post_document_attachments, document
+                )
+            ],
+        )
         return document

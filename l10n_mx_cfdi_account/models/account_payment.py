@@ -1,3 +1,4 @@
+import functools
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -122,23 +123,28 @@ class AccountPayment(models.Model):
             )
 
             payment_cfdi.publish(cfdi)
-
-            self.update(
-                {
-                    "related_cert_ids": [(4, payment_cfdi.id)],
-                    "cfdi_document_id": payment_cfdi.id,
-                }
-            )
-
-            for invoice in self.reconciled_invoice_ids:
-                invoice.related_cert_ids |= payment_cfdi
-
-            if self.move_id:
-                self.move_id._l10n_mx_cfdi_post_document_attachments(payment_cfdi)
-
         except Exception:
             payment_cfdi.unlink()
             raise
+        # Stamped: from here on nothing may drop the document.
+        self.update(
+            {
+                "related_cert_ids": [(4, payment_cfdi.id)],
+                "cfdi_document_id": payment_cfdi.id,
+            }
+        )
+        steps = [functools.partial(self._l10n_mx_cfdi_link_to_invoices, payment_cfdi)]
+        if self.move_id:
+            steps.append(
+                functools.partial(
+                    self.move_id._l10n_mx_cfdi_post_document_attachments, payment_cfdi
+                )
+            )
+        payment_cfdi._l10n_mx_cfdi_after_stamp(self, steps)
+
+    def _l10n_mx_cfdi_link_to_invoices(self, payment_cfdi):
+        for invoice in self.reconciled_invoice_ids:
+            invoice.related_cert_ids |= payment_cfdi
 
     def prepare_payment_cfdi(self):
         self.ensure_one()

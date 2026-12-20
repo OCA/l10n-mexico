@@ -148,6 +148,44 @@ class Document(models.Model):
                 )
         return taxes
 
+    def _l10n_mx_cfdi_stamp_origin(self):
+        """The invoice, payment or reconciliation this CFDI is stamped for."""
+        self.ensure_one()
+        for field_name in (
+            "related_invoice_id",
+            "related_payment_id",
+            "related_partial_reconcile_id",
+        ):
+            record = self[field_name]
+            if record:
+                return record._name, record.id, record.display_name
+        return super()._l10n_mx_cfdi_stamp_origin()
+
+    def _l10n_mx_cfdi_after_stamp(self, record, steps):
+        """Run the steps that follow the stamp of this document.
+
+        The CFDI is already valid at the SAT: a step that fails (an addenda,
+        the relations, the attachments) must not roll it back with the rest.
+        The failure is logged and noted on ``record``.
+        """
+        self.ensure_one()
+        for step in steps:
+            try:
+                with self.env.cr.savepoint():
+                    step()
+            except Exception as err:
+                _logger.warning(
+                    "A step after stamping the CFDI %s failed", self.uuid, exc_info=True
+                )
+                record.message_post(
+                    body=self.env._(
+                        "The CFDI %(uuid)s was stamped, but a step after it "
+                        "failed: %(error)s",
+                        uuid=self.uuid,
+                        error=err,
+                    )
+                )
+
     def _resolve_report(self):
         """Returns the report and resource IDs for generating the PDF file."""
         report_type = None
