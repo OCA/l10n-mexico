@@ -257,6 +257,83 @@ class AccountMove(models.Model):
 
         return res
 
+    def _post(self, soft=True):
+        """Stamp customer credit notes when they are posted.
+
+        ``action_post`` is not the only way to post them: "Reverse" with a full
+        refund posts the credit note with ``_post(soft=False)`` and reconciles
+        it right away.
+        """
+        posted = super()._post(soft=soft)
+        posted._l10n_mx_cfdi_stamp_posted_refunds()
+        return posted
+
+    def _l10n_mx_cfdi_stamp_posted_refunds(self):
+        """Stamp the credit notes in ``self`` that require a CFDI, with or
+        without a balance left.
+
+        The credit note is related to the CFDI of the invoice it reverses
+        (``reversed_entry_id``) or to the relation set by hand. One without any
+        of them, such as a discount, is stamped when it is fully reconciled.
+        """
+        for refund in self.filtered(
+            lambda m: (
+                m.move_type == "out_refund"
+                and m.state == "posted"
+                and m.l10n_mx_cfdi_auto
+                and m.cfdi_required
+                and not m._l10n_mx_cfdi_published_refund_cfdi()
+                and not m._l10n_mx_cfdi_refund_stamped_on_reconcile()
+            )
+        ):
+            refund.create_refund_cfdi()
+
+    def _l10n_mx_cfdi_published_refund_cfdi(self):
+        self.ensure_one()
+        return self.related_cert_ids.filtered_domain(
+            [("type", "=", "E"), ("state", "=", "published")]
+        )
+
+    def _l10n_mx_cfdi_refund_stamped_on_reconcile(self):
+        """Whether the credit note has no origin to relate its CFDI to.
+
+        Without a relation set by hand nor a stamped invoice it reverses, the
+        income CFDIs come from the reconciliations, so it is stamped then.
+        """
+        self.ensure_one()
+        return (
+            not self.cfdi_document_relation_type
+            and not self._l10n_mx_cfdi_refund_origin_cfdis()
+        )
+
+    @api.model
+    def _l10n_mx_cfdi_income_cfdi_domain(self):
+        return [("state", "=", "published"), ("type", "=", "I"), ("uuid", "!=", False)]
+
+    def _l10n_mx_cfdi_refund_origin_cfdis(self):
+        """Income CFDIs of the invoice this credit note reverses."""
+        self.ensure_one()
+        return self.reversed_entry_id.related_cert_ids.filtered_domain(
+            self._l10n_mx_cfdi_income_cfdi_domain()
+        )
+
+    def _l10n_mx_cfdi_refund_reconciled_cfdis(self):
+        """Income CFDIs of the invoices this credit note is reconciled with."""
+        self.ensure_one()
+        receivables = self.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        partial_reconcile = self.env["account.partial.reconcile"].search(
+            [("debit_move_id", "in", receivables.ids)]
+        )
+        partial_reconcile |= (
+            receivables.matched_debit_ids + receivables.matched_credit_ids
+        )
+        move_lines = partial_reconcile.credit_move_id + partial_reconcile.debit_move_id
+        return move_lines.move_id.related_cert_ids.filtered_domain(
+            self._l10n_mx_cfdi_income_cfdi_domain()
+        )
+
     def _l10n_mx_edi_cfdi_invoice_append_addenda(self, cfdi, addenda):
         """Append an addenda block to a signed CFDI (Enterprise-compatible).
 
@@ -965,8 +1042,11 @@ class AccountMove(models.Model):
         Create CFDI of type 'E' (Egreso).
 
         Manual CFDI relations on the refund (PR #77 style) take precedence.
-        Otherwise, related income CFDIs are inferred from reconciliations
-        with TipoRelacion 01 (credit note).
+        Otherwise it is related, with TipoRelacion 01 (credit note), to the
+        income CFDIs of the invoice it reverses (``reversed_entry_id``), and
+        only without one, to those of the invoices it is reconciled with. Its
+        balance may be applied to another invoice: that is a payment of that
+        invoice, not the origin of the credit note.
         """
         for refund in self:
             refund._validate_cfdi_relation_fields()
@@ -978,36 +1058,10 @@ class AccountMove(models.Model):
             cfdi_relacionados = refund._get_cfdi_relacionados()
 
             if cfdi_relacionados is None:
-                related_domain = [
-                    ("state", "=", "published"),
-                    ("type", "=", "I"),
-                    ("uuid", "!=", False),
-                ]
-                receivables = refund.line_ids.filtered(
-                    lambda L: L.account_id.account_type == "asset_receivable"
+                related_cfdis = (
+                    refund._l10n_mx_cfdi_refund_origin_cfdis()
+                    or refund._l10n_mx_cfdi_refund_reconciled_cfdis()
                 )
-                partial_reconcile = self.env["account.partial.reconcile"].search(
-                    [("debit_move_id", "in", receivables.ids)]
-                )
-                partial_reconcile |= (
-                    receivables.matched_debit_ids + receivables.matched_credit_ids
-                )
-
-                move_lines = (
-                    partial_reconcile.credit_move_id + partial_reconcile.debit_move_id
-                )
-
-                related_cfdis = move_lines.move_id.related_cert_ids.filtered_domain(
-                    related_domain
-                )
-                # Credit notes created via reverse often keep reversed_entry_id
-                # even before receivable reconciliation finds the income CFDI.
-                if not related_cfdis:
-                    origin = refund.reversed_entry_id
-                    if origin:
-                        related_cfdis = origin.related_cert_ids.filtered_domain(
-                            related_domain
-                        )
                 relation_type = self.env.ref("l10n_mx_catalogs.c_tipo_relacion_1")
                 if related_cfdis:
                     cfdi_relacionados = cfdi40.CfdiRelacionados(
@@ -1254,12 +1308,6 @@ class AccountMove(models.Model):
                 raise UserError(
                     self.env._("Confirm the credit note before generating its CFDI.")
                 )
-            # create credit note CFDI if required
-            if self.amount_residual != 0:
-                raise UserError(
-                    self.env._(
-                        "You cannot generate a CFDI for a credit note with a "
-                        "pending amount."
-                    )
-                )
+            # Its balance may be applied later or paid back: it does not
+            # change the credit note CFDI.
             self.create_refund_cfdi()

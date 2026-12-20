@@ -590,11 +590,91 @@ class TestAccountMove(CFDIAccountTestCommon):
             invoice.action_generate_cfdi()
         self.assertTrue(invoice.cfdi_document_id)
 
+    def _stamped_invoice(self, uuid, paid=False):
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        document = self._create_document(
+            type="I",
+            state="published",
+            uuid=uuid,
+            related_invoice_id=invoice.id,
+            receiver_id=invoice.receiver_id.id,
+        )
+        invoice.related_cert_ids = [(4, document.id)]
+        if paid:
+            self._register_invoice_payment(invoice)
+        return invoice
+
+    def _refund_of(self, invoice):
+        refund = self._create_cfdi_invoice(move_type="out_refund")
+        refund.reversed_entry_id = invoice
+        return refund
+
+    def _related_uuids(self, refund):
+        egreso = refund._l10n_mx_cfdi_published_refund_cfdi()
+        self.assertEqual(len(egreso), 1)
+        return set(egreso.related_document_ids.target_id.mapped("uuid"))
+
     def test_action_generate_cfdi_refund_with_residual(self):
-        invoice = self._create_cfdi_invoice(move_type="out_refund")
-        invoice.action_post()
-        with self.assertRaises(UserError):
-            invoice.action_generate_cfdi()
+        """A credit note with a balance left is stamped, related to its origin."""
+        origin_uuid = "33333333-3333-3333-3333-333333333333"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        refund = self._post_cfdi_invoice(self._refund_of(invoice))
+        self.assertTrue(refund.amount_residual)
+        with self._mock_cfdi_publish():
+            refund.action_generate_cfdi()
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_post_refund_stamps_with_balance(self):
+        """With automatic stamping, the credit note is stamped when posted."""
+        origin_uuid = "44444444-4444-4444-4444-444444444444"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        refund = self._refund_of(invoice)
+        self.company.l10n_mx_cfdi_auto = True
+        with self._mock_cfdi_publish():
+            refund.action_post()
+        self.assertTrue(refund.amount_residual)
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_reverse_full_refund_is_stamped_once(self):
+        """A full reversal posts with _post(soft=False), not action_post."""
+        origin_uuid = "55555555-5555-5555-5555-555555555555"
+        invoice = self._stamped_invoice(origin_uuid)
+        self.company.l10n_mx_cfdi_auto = True
+        with self._mock_cfdi_publish():
+            refund = invoice._reverse_moves(cancel=True)
+        self.assertEqual(refund.state, "posted")
+        self.assertFalse(refund.amount_residual)
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_refund_relates_to_origin_not_to_applied_invoice(self):
+        """Its balance applied to another invoice is a payment of that one."""
+        origin_uuid = "66666666-6666-6666-6666-666666666666"
+        other_uuid = "77777777-7777-7777-7777-777777777777"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        other = self._stamped_invoice(other_uuid)
+        refund = self._post_cfdi_invoice(self._refund_of(invoice))
+        (
+            other.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            )
+            + refund.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            )
+        ).reconcile()
+        with self._mock_cfdi_publish():
+            refund.action_generate_cfdi()
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_post_refund_without_origin_waits_for_reconcile(self):
+        """Without an origin, it is not stamped when posted."""
+        refund = self._create_cfdi_invoice(move_type="out_refund")
+        self.company.l10n_mx_cfdi_auto = True
+        with patch.object(
+            type(self.service), "create_cfdi", return_value=ACTIVE_CFDI_RESPONSE
+        ) as mocked:
+            refund.action_post()
+        mocked.assert_not_called()
+        self.assertFalse(refund._l10n_mx_cfdi_published_refund_cfdi())
 
     def test_action_generate_cfdi_refund_success(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())

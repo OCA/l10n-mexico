@@ -29,23 +29,26 @@ class AccountPartialReconcile(models.Model):
                         ):
                             payment.create_payment_cfdi()
 
-                if move.move_type == "out_refund":
-                    # create credit note CFDI if required
-                    existent_cfdi = move.related_cert_ids.filtered_domain(
-                        [("type", "=", "E"), ("state", "=", "published")]
-                    )
-
-                    if (
-                        move.amount_residual == 0
-                        and move.cfdi_required
-                        and not existent_cfdi
-                    ):
-                        move.create_refund_cfdi()
+                # A credit note is stamped when posted. Only one without an
+                # origin (no relation set by hand nor a stamped invoice it
+                # reverses) takes its related CFDIs from the reconciliations.
+                if (
+                    move.move_type == "out_refund"
+                    and move.amount_residual == 0
+                    and move.cfdi_required
+                    and not move._l10n_mx_cfdi_published_refund_cfdi()
+                    and move._l10n_mx_cfdi_refund_stamped_on_reconcile()
+                ):
+                    move.create_refund_cfdi()
 
         return res
 
     def unlink(self):
-        """Cancel related Payments CFDI if any"""
+        """Cancel related Payments CFDI if any.
+
+        The CFDI of a credit note is not cancelled: removing where its balance
+        was applied does not change the credit note.
+        """
 
         move_line_ids = self.debit_move_id | self.credit_move_id
         res = super().unlink()
@@ -59,10 +62,5 @@ class AccountPartialReconcile(models.Model):
                         )
                         if related_cfdi and not payment.is_reconciled:
                             payment.cancel_payment_cfdi()
-
-                if move.move_type == "out_refund":
-                    for cfdi in move.related_cert_ids:
-                        if cfdi.state == "published" and cfdi.type == "E":
-                            cfdi.cancel("02")
 
         return res
