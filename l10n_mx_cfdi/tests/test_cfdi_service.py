@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 from satcfdi.pacs import Accept, CancelReason, Document, Environment
 
 from odoo.exceptions import UserError
+from odoo.modules.neutralize import get_neutralization_queries
 from odoo.tests.common import TransactionCase, mute_logger
 
 from odoo.addons.l10n_mx_cfdi.services import pac_registry
@@ -221,6 +222,17 @@ class TestCFDIService(TransactionCase):
         self.assertEqual(
             reason, CancelReason.COMPROBANTE_EMITIDO_CON_ERRORES_CON_RELACION
         )
+
+    def test_neutralize_puts_services_in_sandbox(self):
+        """A neutralized copy of a database does not stamp real CFDI."""
+        self.cfdi_service.sandbox_mode = False
+        self.cfdi_service.flush_recordset()
+        for query in get_neutralization_queries(["l10n_mx_cfdi"]):
+            self.env.cr.execute(query)
+        self.cfdi_service.invalidate_recordset()
+        self.assertTrue(self.cfdi_service.sandbox_mode)
+        # The credentials stay, ready for tests.
+        self.assertEqual(self.cfdi_service.user, "test_user")
 
     @mute_logger("odoo.addons.l10n_mx_cfdi.models.cfdi_service")
     def test_check_cfdi_status_unknown_on_error(self):
