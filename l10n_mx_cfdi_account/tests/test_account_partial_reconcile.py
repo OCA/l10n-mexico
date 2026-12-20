@@ -229,6 +229,11 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         self.assertEqual(len(complement), 1)
         self.assertIn(complement, invoice.related_cert_ids)
         self.assertEqual(captured[-1]["TipoDeComprobante"], "P")
+        # The credit note's name is taken by its own CFDI: no Serie nor Folio,
+        # and the XML can be written (the PAC receives it serialized).
+        self.assertFalse(captured[-1].get("Serie"))
+        self.assertFalse(captured[-1].get("Folio"))
+        self.assertIn(b'FormaDePagoP="17"', captured[-1].xml_bytes())
         pago = captured[-1]["Complemento"]["Pago"][0]
         self.assertEqual(pago["FormaDePagoP"], "17")
         self.assertEqual(pago["MonedaP"], refund.currency_id.name)
@@ -303,6 +308,9 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
             documents = line._l10n_mx_cfdi_create_payment_cfdi("01")
         self.assertEqual(len(documents), 1)
         self.assertIn(documents, invoice.related_cert_ids)
+        # Serie and Folio come from the statement line's entry.
+        self.assertTrue(captured[-1].get("Folio"))
+        self.assertIn(b'FormaDePagoP="01"', captured[-1].xml_bytes())
         pago = captured[-1]["Complemento"]["Pago"][0]
         self.assertEqual(pago["FormaDePagoP"], "01")
         self.assertEqual(pago["Monto"], Decimal(str(invoice.amount_total)))
