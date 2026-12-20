@@ -264,9 +264,49 @@ class AccountMove(models.Model):
         refund posts the credit note with ``_post(soft=False)`` and reconciles
         it right away.
         """
+        self._l10n_mx_cfdi_check_issuer_company()
         posted = super()._post(soft=soft)
         posted._l10n_mx_cfdi_stamp_posted_refunds()
         return posted
+
+    def _l10n_mx_cfdi_check_issuer_company(self):
+        """Refuse to post a customer document with the issuer of another company.
+
+        Its CFDI would carry the RFC of the other company. An issuer without a
+        company is valid for any company.
+        """
+        for move in self.filtered(
+            lambda m: (
+                m.move_type in ("out_invoice", "out_refund")
+                and m.cfdi_required
+                and m.issuer_id.company_id
+                and m.issuer_id.company_id != m.company_id
+            )
+        ):
+            raise UserError(
+                self.env._(
+                    "The issuer %(issuer)s belongs to %(issuer_company)s, not to "
+                    "%(company)s, the company of %(move)s.",
+                    issuer=move.issuer_id.display_name,
+                    issuer_company=move.issuer_id.company_id.display_name,
+                    company=move.company_id.display_name,
+                    move=move.display_name,
+                )
+            )
+
+    def write(self, vals):
+        """Changing the company of a draft customer document changes its issuer."""
+        res = super().write(vals)
+        if "company_id" in vals:
+            for move in self.filtered(
+                lambda m: (
+                    m.move_type in ("out_invoice", "out_refund")
+                    and m.state == "draft"
+                    and m._l10n_mx_cfdi_issuer_of_other_company()
+                )
+            ):
+                move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
+        return res
 
     def _l10n_mx_cfdi_stamp_posted_refunds(self):
         """Stamp the credit notes in ``self`` that require a CFDI, with or

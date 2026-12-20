@@ -251,6 +251,37 @@ class TestAccountMove(CFDIAccountTestCommon):
         )
         return company, issuer, journal
 
+    def test_post_refuses_issuer_of_another_company(self):
+        """Its CFDI would carry the RFC of the other company."""
+        _company, issuer, _journal = self._create_other_company_with_issuer()
+        invoice = self._create_cfdi_invoice()
+        invoice.issuer_id = issuer
+        with self.assertRaises(UserError) as err:
+            self._post_cfdi_invoice(invoice)
+        self.assertIn("belongs to", str(err.exception))
+        self.assertEqual(invoice.state, "draft")
+
+    def test_post_accepts_issuer_without_company(self):
+        self.issuer.company_id = False
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        self.assertEqual(invoice.state, "posted")
+
+    def test_write_company_changes_the_issuer(self):
+        """A company changed by code does not keep the issuer of the old one."""
+        company, issuer, journal = self._create_other_company_with_issuer()
+        move = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.customer.id,
+                "issuer_id": self.issuer.id,
+            }
+        )
+        self.assertEqual(move.issuer_id, self.issuer)
+        move.with_context(allowed_company_ids=[self.company.id, company.id]).write(
+            {"company_id": company.id, "journal_id": journal.id}
+        )
+        self.assertEqual(move.issuer_id, issuer)
+
     def test_default_get_uses_issuer_of_company_with_several_companies(self):
         company, issuer, _journal = self._create_other_company_with_issuer()
         defaults = (
