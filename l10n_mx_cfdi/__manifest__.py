@@ -20,6 +20,8 @@
         "views/res_partner.xml",
         "views/product_template.xml",
         "views/cfdi_document.xml",
+        "views/cfdi_stamp_log.xml",
+        "data/ir_cron_data.xml",
         "data/cfdi_publico_en_general.xml",
         "data/paper_format.xml",
         "reports/report_cfdi_blocks.xml",

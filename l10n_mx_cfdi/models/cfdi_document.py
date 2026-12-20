@@ -550,9 +550,16 @@ class Document(models.Model):
                 if entry.folio and not cfdi.get("Folio"):
                     cfdi["Folio"] = entry.folio
 
-            res = entry.issuer_id.service_id.sudo().create_cfdi(
-                cfdi, issuer=entry.issuer_id
-            )
+            stamp_log = self.env["l10n_mx_cfdi.stamp_log"]
+            # An earlier attempt may have stamped this same document and been
+            # rolled back: reuse that stamp instead of issuing a second CFDI.
+            res = stamp_log._find_reusable(entry, cfdi)
+            if not res:
+                res = entry.issuer_id.service_id.sudo().create_cfdi(
+                    cfdi, issuer=entry.issuer_id
+                )
+                if res.get("status") == "published":
+                    stamp_log._log_stamp(entry, res, cfdi)
 
             if res.get("status") != "published":
                 raise UserError(
@@ -580,6 +587,15 @@ class Document(models.Model):
                 entry.pdf_file = BinaryBytes(res["pdf"])
                 entry.pdf_filename = f"{entry.name or entry.uuid}.pdf"
             entry.state = "published"
+
+    def _l10n_mx_cfdi_stamp_origin(self):
+        """``(model, id, name)`` of the record this CFDI is stamped for.
+
+        The stamp log uses it to reuse an orphan stamp of the same record.
+        Modules that stamp business documents return them (e.g. the invoice).
+        """
+        self.ensure_one()
+        return self._name, self.id, self.display_name
 
     def action_cancel(self):
         self.ensure_one()

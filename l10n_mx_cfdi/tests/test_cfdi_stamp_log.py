@@ -1,0 +1,101 @@
+from decimal import Decimal
+from unittest.mock import patch
+
+from odoo.exceptions import UserError
+from odoo.tests.common import TransactionCase, mute_logger
+from odoo.tools.binary import BinaryBytes
+
+from .common import ACTIVE_CFDI_RESPONSE, CFDITestMixin
+
+LOG_MODULE = "odoo.addons.l10n_mx_cfdi.models.cfdi_stamp_log"
+
+
+class TestCFDIStampLog(CFDITestMixin, TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.service = cls._create_cfdi_service()
+        cls.issuer = cls._create_cfdi_issuer(cls.service)
+        cls.partner = cls._create_cfdi_partner()
+        cls.Log = cls.env["l10n_mx_cfdi.stamp_log"]
+
+    def _cfdi(self):
+        return {
+            "TipoDeComprobante": "I",
+            "Total": Decimal("100.00"),
+            "Receptor": {"Rfc": self.partner.vat},
+        }
+
+    def _publish(self, document):
+        with patch.object(
+            type(self.service), "create_cfdi", return_value=dict(ACTIVE_CFDI_RESPONSE)
+        ):
+            document.publish(self._cfdi())
+
+    def _orphan(self):
+        log = self.Log.create(
+            {
+                "uuid": "22222222-2222-2222-2222-222222222222",
+                "issuer_res_id": self.issuer.id,
+                "issuer_vat": self.issuer.vat,
+                "xml_file": BinaryBytes(ACTIVE_CFDI_RESPONSE["xml"]),
+            }
+        )
+        self.env.cr.execute(
+            "UPDATE l10n_mx_cfdi_stamp_log SET create_date = now() - interval "
+            "'1 hour' WHERE id = %s",
+            [log.id],
+        )
+        log.invalidate_recordset()
+        return log
+
+    def test_publish_logs_the_stamp(self):
+        document = self._create_document()
+        self._publish(document)
+        log = self.Log.search([("document_res_id", "=", document.id)])
+        self.assertEqual(len(log), 1)
+        self.assertEqual(log.uuid, ACTIVE_CFDI_RESPONSE["uuid"])
+        self.assertEqual(log.state, "pending")
+        self.assertEqual(log.document_type, "I")
+        self.assertEqual(log.total, "100.00")
+        self.assertEqual(log.issuer_vat, self.issuer.vat)
+        self.assertEqual(log.receiver_vat, self.partner.vat)
+        self.assertEqual(log.origin_model, "l10n_mx_cfdi.document")
+        self.assertTrue(log.xml_file)
+        self.assertEqual(log.document_id, document)
+
+    @mute_logger(LOG_MODULE)
+    def test_failing_log_does_not_lose_the_stamp(self):
+        document = self._create_document()
+        with patch.object(type(self.Log), "_stamp_vals", side_effect=ValueError("x")):
+            self._publish(document)
+        self.assertEqual(document.state, "published")
+
+    @mute_logger(LOG_MODULE)
+    def test_cron_marks_linked_and_orphan_stamps(self):
+        document = self._create_document()
+        self._publish(document)
+        linked = self.Log.search([("document_res_id", "=", document.id)])
+        orphan = self._orphan()
+        recent = self.Log.create({"uuid": "33333333-3333-3333-3333-333333333333"})
+        self.Log._cron_check()
+        self.assertEqual(linked.state, "linked")
+        self.assertEqual(orphan.state, "orphan")
+        # Too recent: its transaction may still be running.
+        self.assertEqual(recent.state, "pending")
+
+    @mute_logger(LOG_MODULE)
+    def test_cancel_an_orphan_stamp(self):
+        orphan = self._orphan()
+        self.Log._cron_check()
+        with patch.object(
+            type(self.service),
+            "cancel_cfdi",
+            return_value={"Status": "canceled", "Message": "201"},
+        ) as cancel:
+            orphan.action_cancel_at_sat()
+        cancel.assert_called_once()
+        self.assertEqual(cancel.call_args.args[1], "02")
+        self.assertEqual(orphan.state, "canceled")
+        with self.assertRaises(UserError):
+            orphan.action_cancel_at_sat()
