@@ -695,6 +695,7 @@ class AccountMove(models.Model):
                     "Name": tax_id.extract_l10n_mx_tax_code(),
                     "Rate": tax_rate,
                     "IsRetention": tax_id.extract_is_retention(),
+                    "Factor": tax_id.extract_l10n_mx_factor_type(),
                     "Base": computed_tax["total_excluded"],
                     "Total": tax_total,
                 }
@@ -731,6 +732,7 @@ class AccountMove(models.Model):
                         "Name": tax_code,
                         "Rate": tax_rate,
                         "IsRetention": tax_id.extract_is_retention(),
+                        "Factor": tax_id.extract_l10n_mx_factor_type(),
                         "Base": line.tax_base_amount,
                         "Total": line.price_total,
                     }
