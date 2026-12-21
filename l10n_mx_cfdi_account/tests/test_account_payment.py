@@ -152,6 +152,121 @@ class TestAccountPayment(CFDIAccountTestCommon):
         taxes = payment._compute_taxes(invoice.amount_total, invoice)
         self.assertTrue(taxes)
 
+    def _l10n_mx_tax(self, name, amount, tax_type="iva", factor_type="Tasa"):
+        """Tax set up like the ones of the ``l10n_mx`` chart."""
+        return self.env["account.tax"].create(
+            {
+                "name": name,
+                "amount": amount,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": self.tax_sale_a.tax_group_id.id,
+                "company_id": self.company.id,
+                "l10n_mx_tax_type": tax_type,
+                "l10n_mx_factor_type": factor_type,
+            }
+        )
+
+    def _invoice_with_lines(self, lines):
+        return self._create_cfdi_invoice(
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "quantity": 1,
+                        "price_unit": price,
+                        "tax_ids": [(6, 0, taxes.ids)],
+                    },
+                )
+                for price, taxes in lines
+            ]
+        )
+
+    @staticmethod
+    def _taxes_summary(taxes):
+        return sorted(
+            (
+                t["Name"],
+                t["IsRetention"],
+                t["Factor"],
+                t["Rate"],
+                t["Base"],
+                t["Total"],
+            )
+            for t in taxes
+        )
+
+    def test_compute_taxes_with_withholdings(self):
+        taxes = (
+            self._l10n_mx_tax("16%", 16.0)
+            | self._l10n_mx_tax("10.67% WH", -10.666666666667)
+            | self._l10n_mx_tax("10% WH I S", -10.0, "isr")
+        )
+        invoice = self._invoice_with_lines([(1000.0, taxes)])
+        self.assertAlmostEqual(invoice.amount_total, 953.33)
+        got = self.env["account.payment"]._compute_taxes(invoice.amount_total, invoice)
+        self.assertEqual(
+            self._taxes_summary(got),
+            [
+                ("ISR", True, "Tasa", 0.1, 1000.0, 100.0),
+                ("IVA", False, "Tasa", 0.16, 1000.0, 160.0),
+                ("IVA", True, "Tasa", 0.106667, 1000.0, 106.67),
+            ],
+        )
+
+    def test_compute_taxes_with_two_rates(self):
+        invoice = self._invoice_with_lines(
+            [
+                (1000.0, self._l10n_mx_tax("16%", 16.0)),
+                (1000.0, self._l10n_mx_tax("0%", 0.0)),
+            ]
+        )
+        got = self.env["account.payment"]._compute_taxes(invoice.amount_total, invoice)
+        self.assertEqual(
+            self._taxes_summary(got),
+            [
+                ("IVA", False, "Tasa", 0.0, 1000.0, 0.0),
+                ("IVA", False, "Tasa", 0.16, 1000.0, 160.0),
+            ],
+        )
+
+    def test_compute_taxes_partial_payment(self):
+        invoice = self._invoice_with_lines([(1000.0, self._l10n_mx_tax("16%", 16.0))])
+        got = self.env["account.payment"]._compute_taxes(580.0, invoice)
+        self.assertEqual(
+            self._taxes_summary(got),
+            [("IVA", False, "Tasa", 0.16, 500.0, 80.0)],
+        )
+
+    def test_prepare_payment_cfdi_exempt_tax(self):
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        payment = self._register_invoice_payment(invoice)
+        taxes = [
+            {
+                "Name": "IVA",
+                "Rate": 0.0,
+                "IsRetention": False,
+                "Factor": "Exento",
+                "Base": 100.0,
+                "Total": 0.0,
+            }
+        ]
+        with patch.object(type(payment), "_compute_taxes", return_value=taxes):
+            pagos = payment.prepare_payment_cfdi()
+        docto = self._first_docto_relacionado(pagos)
+        traslado = docto["ImpuestosDR"]["TrasladosDR"][0]
+        self.assertEqual(traslado["TipoFactorDR"], "Exento")
+        self.assertIsNone(traslado.get("TasaOCuotaDR"))
+        self.assertIsNone(traslado.get("ImporteDR"))
+        self.assertEqual(pagos["Totales"]["TotalTrasladosBaseIVAExento"], 100)
+
     def test_cancel_payment_cfdi(self):
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(
