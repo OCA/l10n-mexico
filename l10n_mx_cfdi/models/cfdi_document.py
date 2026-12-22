@@ -9,6 +9,8 @@ from dateutil import parser
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..services import cfdi_normalize
+
 _logger = logging.getLogger(__name__)
 
 
@@ -179,7 +181,7 @@ class Document(models.Model):
                 and not rec.xml_file
             )
 
-    @api.depends("cert_data_json")
+    @api.depends("cert_data_json", "xml_file")
     def _compute_load_json_data(self):
         for rec in self:
             if rec.cert_data_json:
@@ -203,6 +205,14 @@ class Document(models.Model):
                     rec.verification_url.encode("utf-8")
                 )
                 rec.tax_codes = self._load_tax_code_from_json_data(data)
+            # The stamped XML holds the SAT stamp: its original string is the one
+            # Anexo 20 asks for. PACs return it empty (Finkok) or give the one of
+            # the Comprobante, and imported documents have no metadata at all.
+            tfd_string = cfdi_normalize.tfd_original_string(
+                cfdi_normalize.decode_binary_field(rec.xml_file)
+            )
+            if tfd_string:
+                rec.original_string = tfd_string
 
     @api.model
     def _load_tax_code_from_json_data(self, data):
