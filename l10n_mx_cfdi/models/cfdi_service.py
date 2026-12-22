@@ -634,10 +634,17 @@ class CFDIService(models.Model):
             return "unknown"
 
         status = None
+        cancellation = ""
         if isinstance(res, dict):
             status = res.get("Status") or res.get("estado") or res.get("Estado")
+            cancellation = str(res.get("EstatusCancelacion") or "").strip()
         status = str(status or "")
         if status in ("Vigente", "published", "Active"):
+            # Until the receiver accepts a cancellation, the SAT keeps the CFDI
+            # valid with the cancellation "En proceso". A rejected one
+            # ("Solicitud rechazada") leaves it valid.
+            if cancellation == "En proceso":
+                return "pending_cancel"
             return "published"
         if status in ("Cancelado", "cancelled", "canceled", "Cancelled"):
             return "canceled"
