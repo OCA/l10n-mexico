@@ -622,11 +622,16 @@ class CFDIService(models.Model):
                 res = pac.status(stub)
             except NotImplementedError:
                 # Some PACs (e.g. Finkok) have no status query: ask the SAT's
-                # public CFDI status service, which works for any PAC.
-                environment = (
-                    Environment.TEST if self.sandbox_mode else Environment.PRODUCTION
-                )
-                res = SAT(environment=environment).status(stub)
+                # public CFDI status service, which works for any PAC. A CFDI
+                # stamped in a PAC sandbox is not registered at the SAT (and its
+                # test service is gone), so there is nothing to ask then.
+                if self.sandbox_mode:
+                    _logger.info(
+                        "No SAT status for CFDI %s: it was stamped in sandbox mode",
+                        uuid,
+                    )
+                    return "unknown"
+                res = SAT(environment=Environment.PRODUCTION).status(stub)
         except NotImplementedError:
             return "unknown"
         except Exception:
