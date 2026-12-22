@@ -143,6 +143,45 @@ class TestAccountPartialReconcile(CFDIAccountTestCommon):
             payment.move_id.line_ids.remove_move_reconcile()
         mocked.assert_called()
 
+    def test_unlink_with_cash_basis_entry(self):
+        """Unreconciling an invoice with a cash basis tax.
+
+        Removing the reconciliation deletes its cash basis entry, whose lines
+        were read afterwards and raised MissingError.
+        """
+        self.company.tax_exigibility = True
+        if not self.company.tax_cash_basis_journal_id:
+            self.company.tax_cash_basis_journal_id = self.company_data[
+                "default_journal_misc"
+            ]
+        transition = self.env["account.account"].create(
+            {
+                "name": "Cash basis transition",
+                "code": "209991",
+                "account_type": "liability_current",
+                "reconcile": True,
+            }
+        )
+        tax = self.tax_sale_a.copy(
+            {
+                "name": "Cash basis tax",
+                "tax_exigibility": "on_payment",
+                "cash_basis_transition_account_id": transition.id,
+            }
+        )
+        invoice = self._create_cfdi_invoice()
+        invoice.invoice_line_ids.tax_ids = tax
+        self._post_cfdi_invoice(invoice)
+        self._register_invoice_payment(invoice)
+        self.assertTrue(
+            self.env["account.move"].search(
+                [("tax_cash_basis_origin_move_id", "=", invoice.id)]
+            )
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        invoice.line_ids.remove_move_reconcile()
+        self.assertEqual(invoice.payment_state, "not_paid")
+
     def test_unlink_keeps_refund_cfdi(self):
         """Removing where its balance was applied does not cancel its CFDI."""
         refund = self._create_cfdi_invoice(move_type="out_refund")
