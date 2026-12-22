@@ -122,3 +122,47 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         with patch.object(type(tax), "price_include", True, create=True):
             item = line._gater_cfdi_item_data()
         self.assertEqual(item["TaxObject"], "02")
+
+    def test_compute_cfdi_fields_with_ieps_affecting_iva_base(self):
+        """IVA is computed on the price plus IEPS, and so is its CFDI base."""
+        group = self.tax_sale_a.tax_group_id
+        ieps = self.env["account.tax"].create(
+            {
+                "name": "8% IEPS",
+                "amount": 8.0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": group.id,
+                "include_base_amount": True,
+                "sequence": 1,
+            }
+        )
+        iva = self.env["account.tax"].create(
+            {
+                "name": "IVA 16%",
+                "amount": 16.0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": group.id,
+                "sequence": 2,
+            }
+        )
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "quantity": 1,
+                        "price_unit": 100.0,
+                        "tax_ids": [(6, 0, (ieps | iva).ids)],
+                    },
+                )
+            ]
+        )
+        item = invoice.invoice_line_ids._gater_cfdi_item_data()
+        taxes = {tax["Name"]: tax for tax in item["Taxes"]}
+        self.assertEqual((taxes["IEPS"]["Base"], taxes["IEPS"]["Total"]), (100.0, 8.0))
+        self.assertEqual((taxes["IVA"]["Base"], taxes["IVA"]["Total"]), (108.0, 17.28))
+        self.assertEqual(item["Subtotal"], 100.0)

@@ -88,8 +88,11 @@ class AccountMoveLine(models.Model):
                 tax_total = json_float_round(
                     computed_tax["amount"], precision_digits=currency.decimal_places
                 )
+                # Each tax has its own base: a tax after one that affects the
+                # base of subsequent taxes (IEPS before IVA) is computed on the
+                # price plus that tax.
                 tax_base = json_float_round(
-                    taxes_res["total_excluded"],
+                    computed_tax["base"],
                     precision_digits=currency.decimal_places,
                 )
 
