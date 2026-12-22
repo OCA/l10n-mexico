@@ -44,7 +44,7 @@ class TestSAT69BBlacklist(CFDIAccountTestCommon):
         lines += [f'{i},{rfc},"NAME, SA",{status}' for i, (rfc, status) in rows]
         lines += list(extra_lines)
         response = Mock(status_code=status_code)
-        response.content = "\r\n".join(lines).encode("windows-1250")
+        response.content = "\r\n".join(lines).encode("cp1252")
         if status_code != 200:
             response.raise_for_status.side_effect = requests.HTTPError("boom")
         return patch(f"{SAT_69B_MODULE}.requests.get", return_value=response)
@@ -90,6 +90,13 @@ class TestSAT69BBlacklist(CFDIAccountTestCommon):
         with self._mock_sat_csv(rows, extra_lines=extra_lines):
             listing = sat_69b._download()
         self.assertEqual(listing, {"AAA010101AAA": "Presunto"})
+
+    def test_sat_69b_download_keeps_enye(self):
+        sat_69b = self.env["l10n_mx_cfdi_account.sat_69b"]
+        rows = enumerate([("ÑAÑ140114GY4", "Definitivo")])
+        with self._mock_sat_csv(rows):
+            listing = sat_69b._download()
+        self.assertEqual(listing, {"ÑAÑ140114GY4": "Definitivo"})
 
     def test_sat_69b_stale_list_is_used_with_a_warning(self):
         sat_69b = self.env["l10n_mx_cfdi_account.sat_69b"]

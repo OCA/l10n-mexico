@@ -56,7 +56,8 @@ class Sat69b(models.AbstractModel):
         """Download the list from SAT and return it as ``{rfc: status}``."""
         response = requests.get(SAT_69B_URL, timeout=SAT_69B_TIMEOUT)
         response.raise_for_status()
-        lines = io.StringIO(response.content.decode("windows-1250"))
+        # The SAT publishes the list in cp1252: Ñ is 0xD1.
+        lines = io.StringIO(response.content.decode("cp1252"))
         for _line in range(SAT_69B_CSV_HEADER_LINES):
             lines.readline()
         listing = {}
