@@ -653,6 +653,15 @@ class AccountMove(models.Model):
         # validate invoice items
         for line in self.line_ids:
             if not line.product_id:
+                # Every concept needs the SAT product code and unit, which
+                # come from the product: a line without one can't be left out
+                # of the CFDI, or its total won't match the invoice.
+                if line.display_type == "product":
+                    err_msg += self.env._(
+                        "- The line %s has no product. Set a product with its "
+                        "SAT product code and unit of measure.\n",
+                        line.name or "",
+                    )
                 continue
 
             if not line.product_id.l10n_mx_cfdi_product_code_id:
@@ -768,6 +777,11 @@ class AccountMove(models.Model):
         """
         for refund in self:
             refund._validate_cfdi_relation_fields()
+            err_msg = refund.validate_invoice_items_for_cfdi_generation()
+            if err_msg:
+                raise ValidationError(
+                    self.env._("Cannot generate the CFDI:\n") + err_msg
+                )
             refund._l10n_mx_cfdi_check_receiver_not_on_sat_blacklist()
             items_data = refund.gather_invoice_cfdi_items_data()
 

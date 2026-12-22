@@ -214,6 +214,47 @@ class TestAccountMove(CFDIAccountTestCommon):
         err_msg = invoice.validate_invoice_items_for_cfdi_generation()
         self.assertIn("Incomplete Product", err_msg)
 
+    def _lines_with_one_without_product(self):
+        return [
+            (
+                0,
+                0,
+                {
+                    "product_id": self.cfdi_product.id,
+                    "quantity": 1,
+                    "price_unit": 100.0,
+                },
+            ),
+            (0, 0, {"name": "Flete", "quantity": 1, "price_unit": 50.0}),
+            (0, 0, {"name": "Section", "display_type": "line_section"}),
+            (0, 0, {"name": "Note", "display_type": "line_note"}),
+        ]
+
+    def test_validate_invoice_items_line_without_product(self):
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=self._lines_with_one_without_product()
+        )
+        err_msg = invoice.validate_invoice_items_for_cfdi_generation()
+        self.assertIn("Flete", err_msg)
+        # Sections and notes are not concepts.
+        self.assertNotIn("Section", err_msg)
+        self.assertNotIn("Note", err_msg)
+        with self.assertRaisesRegex(ValidationError, "Flete"):
+            invoice.create_invoice_cfdi()
+
+    def test_create_refund_cfdi_line_without_product(self):
+        refund = self._create_cfdi_invoice(
+            move_type="out_refund",
+            invoice_line_ids=self._lines_with_one_without_product(),
+        )
+        refund.action_post()
+        with (
+            self._mock_cfdi_publish() as mock_publish,
+            self.assertRaisesRegex(ValidationError, "Flete"),
+        ):
+            refund.create_refund_cfdi()
+        mock_publish.assert_not_called()
+
     def test_default_get_sets_single_issuer(self):
         defaults = (
             self.env["account.move"]
