@@ -329,6 +329,26 @@ class TestCFDIService(TransactionCase):
         ):
             self.cfdi_service.get_cfdi_xml("track-1")
 
+    def test_check_cfdi_status_cancellation_in_process(self):
+        """A cancellation the receiver has not accepted yet stays pending."""
+        mock_pac = MagicMock()
+        with patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac):
+            mock_pac.status.return_value = {
+                "Estado": "Vigente",
+                "EstatusCancelacion": "En proceso",
+            }
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1),
+                "pending_cancel",
+            )
+            mock_pac.status.return_value = {
+                "Estado": "Vigente",
+                "EstatusCancelacion": "Solicitud rechazada",
+            }
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "published"
+            )
+
     def test_check_cfdi_status_maps_vigente_and_cancelado(self):
         mock_pac = MagicMock()
         mock_pac.status.return_value = {"Status": "Vigente"}
