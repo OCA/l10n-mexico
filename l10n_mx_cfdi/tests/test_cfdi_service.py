@@ -222,6 +222,7 @@ class TestCFDIService(TransactionCase):
 
     @mute_logger("odoo.addons.l10n_mx_cfdi.models.cfdi_service")
     def test_check_cfdi_status_unknown_on_error(self):
+        self.cfdi_service.sandbox_mode = False
         mock_pac = MagicMock()
         mock_pac.status.side_effect = NotImplementedError()
         with (
@@ -234,6 +235,7 @@ class TestCFDIService(TransactionCase):
 
     def test_check_cfdi_status_falls_back_to_sat(self):
         """A PAC without status() (Finkok) asks the SAT's public service."""
+        self.cfdi_service.sandbox_mode = False
         mock_pac = MagicMock()
         mock_pac.status.side_effect = NotImplementedError()
         with (
@@ -247,17 +249,28 @@ class TestCFDIService(TransactionCase):
             self.assertEqual(
                 self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "canceled"
             )
-            # sandbox_mode is True in setUp: the SAT test service is used
-            mock_sat.assert_called_with(environment=Environment.TEST)
+            mock_sat.assert_called_with(environment=Environment.PRODUCTION)
             stub = mock_sat.return_value.status.call_args.args[0]
             self.assertEqual(stub["Complemento"]["TimbreFiscalDigital"]["UUID"], "u")
 
             mock_sat.return_value.status.return_value = {"Estado": "Vigente"}
-            self.cfdi_service.sandbox_mode = False
             self.assertEqual(
                 self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "published"
             )
-            mock_sat.assert_called_with(environment=Environment.PRODUCTION)
+
+    def test_check_cfdi_status_sandbox_does_not_ask_the_sat(self):
+        """A CFDI stamped in a PAC sandbox is not registered at the SAT."""
+        mock_pac = MagicMock()
+        mock_pac.status.side_effect = NotImplementedError()
+        with (
+            patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac),
+            patch(f"{SERVICE_MODULE}.SAT") as mock_sat,
+        ):
+            # sandbox_mode is True in setUp
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "unknown"
+            )
+        mock_sat.assert_not_called()
 
     def test_get_cfdi_pdf_success_and_empty(self):
         mock_pac = MagicMock()
