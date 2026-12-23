@@ -26,9 +26,11 @@ class TestCFDIStampLog(CFDITestMixin, TransactionCase):
             "Receptor": {"Rfc": self.partner.vat},
         }
 
-    def _publish(self, document):
+    def _publish(self, document, **res):
         with patch.object(
-            type(self.service), "create_cfdi", return_value=dict(ACTIVE_CFDI_RESPONSE)
+            type(self.service),
+            "create_cfdi",
+            return_value=dict(ACTIVE_CFDI_RESPONSE, **res),
         ):
             document.publish(self._cfdi())
 
@@ -51,10 +53,13 @@ class TestCFDIStampLog(CFDITestMixin, TransactionCase):
 
     def test_publish_logs_the_stamp(self):
         document = self._create_document()
-        self._publish(document)
+        # A UUID of its own: the demo document has the one of
+        # ACTIVE_CFDI_RESPONSE, and the log finds its document by UUID.
+        uuid = "44444444-4444-4444-4444-444444444444"
+        self._publish(document, uuid=uuid)
         log = self.Log.search([("document_res_id", "=", document.id)])
         self.assertEqual(len(log), 1)
-        self.assertEqual(log.uuid, ACTIVE_CFDI_RESPONSE["uuid"])
+        self.assertEqual(log.uuid, uuid)
         self.assertEqual(log.state, "pending")
         self.assertEqual(log.document_type, "I")
         self.assertEqual(log.total, "100.00")
