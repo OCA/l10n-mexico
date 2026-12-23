@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
+from odoo.tests import new_test_user
 
 from .common import CFDIAccountTestCommon
 
@@ -47,6 +48,32 @@ class TestDocumentCancelWizard(CFDIAccountTestCommon):
         self.assertEqual(action["type"], "ir.actions.client")
         self.assertEqual(action["tag"], "display_notification")
         self.assertIn("cancellation", action["params"]["message"].lower())
+
+    def test_cancel_certificate_by_billing_user(self):
+        """A non-admin user can cancel.
+
+        The wizard must not need access to simulate_operation.
+        """
+        user = new_test_user(
+            self.env,
+            "cfdi_billing_user",
+            groups="base.group_user,account.group_account_invoice",
+            company_id=self.company.id,
+            company_ids=[(6, 0, self.company.ids)],
+        )
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        document = self._create_published_invoice_cfdi(invoice)
+        wizard = self.env["l10n_mx_cfdi_account.document_cancel"].create(
+            {
+                "certificate_ids": [(6, 0, document.ids)],
+                "cancel_reason_id": self.env.ref(
+                    "l10n_mx_catalogs.c_motivo_cancelacion_02"
+                ).id,
+                "simulate_operation": True,
+            }
+        )
+        wizard.with_user(user).cancel_certificate()
+        self.assertEqual(document.state, "canceled")
 
     def test_cancel_certificate_with_auto_draft(self):
         self.company.l10n_mx_cfdi_auto = True
