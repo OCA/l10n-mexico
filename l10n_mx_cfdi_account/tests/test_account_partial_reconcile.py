@@ -259,6 +259,9 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         origin = self._stamped("aaaaaaaa-0000-0000-0000-000000000001")
         refund = self._stamped_refund("aaaaaaaa-0000-0000-0000-000000000002", origin)
         invoice = self._stamped("aaaaaaaa-0000-0000-0000-000000000003", **self._ppd())
+        # Without a CFDI series, as when none is set up (the demo data has
+        # some): the credit note's name is taken by its own CFDI.
+        self.env["l10n_mx_cfdi.series"].sudo().search([]).active = False
         self.company.l10n_mx_cfdi_auto = True
         captured, mocked = self._capture()
         with mocked:
@@ -268,8 +271,8 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         self.assertEqual(len(complement), 1)
         self.assertIn(complement, invoice.related_cert_ids)
         self.assertEqual(captured[-1]["TipoDeComprobante"], "P")
-        # The credit note's name is taken by its own CFDI: no Serie nor Folio,
-        # and the XML can be written (the PAC receives it serialized).
+        # No Serie nor Folio, and the XML can be written (the PAC receives it
+        # serialized).
         self.assertFalse(captured[-1].get("Serie"))
         self.assertFalse(captured[-1].get("Folio"))
         self.assertIn(b'FormaDePagoP="17"', captured[-1].xml_bytes())
