@@ -118,11 +118,6 @@ class AccountMove(models.Model):
     def default_get(self, field_names):
         defaults_dict = super().default_get(field_names)
         defaults_dict["receiver_id"] = defaults_dict.get("partner_id")
-        if self.partner_id and not self.receiver_id:
-            self.receiver_id = self.partner_id
-            self.cfdi_use_id = self.partner_id.cfdi_use_id
-            self.payment_method_id = self.partner_id.payment_method_id
-            self.payment_form_id = self.partner_id.payment_form_id
 
         # set issuer if there is only one choice
         issuers = self.env["l10n_mx_cfdi.issuer"].search([("registered", "=", True)])
@@ -130,6 +125,33 @@ class AccountMove(models.Model):
             defaults_dict["issuer_id"] = issuers[0].id
 
         return defaults_dict
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Give customer documents created by code their receiver CFDI data."""
+        for vals in vals_list:
+            self._l10n_mx_cfdi_prepare_receiver_vals(vals)
+        return super().create(vals_list)
+
+    @api.model
+    def _l10n_mx_cfdi_prepare_receiver_vals(self, vals):
+        """Give a customer document created by code its receiver and CFDI data.
+
+        In the form, the partner onchange sets the receiver and copies its use
+        of CFDI, payment method and payment form. A document created by code
+        (e.g. from a sale order) gets no onchange, and ``default_get`` cannot
+        read the partner of a record that does not exist yet. Values given,
+        even empty, are kept.
+        """
+        move_type = vals.get("move_type") or self.env.context.get("default_move_type")
+        if move_type not in ("out_invoice", "out_refund") or not vals.get("partner_id"):
+            return vals
+        vals.setdefault("receiver_id", vals["partner_id"])
+        receiver = self.env["res.partner"].browse(vals["receiver_id"])
+        for field_name in ("cfdi_use_id", "payment_method_id", "payment_form_id"):
+            if field_name not in vals and receiver[field_name]:
+                vals[field_name] = receiver[field_name].id
+        return vals
 
     @api.onchange("partner_id")
     def _update_receiver(self):
