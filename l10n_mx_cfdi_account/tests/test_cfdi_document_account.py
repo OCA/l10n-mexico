@@ -108,11 +108,14 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
             type(self.service),
             "check_cfdi_status",
             return_value="canceled",
-        ):
+        ) as mocked:
             document.action_check_status()
         self.assertEqual(document.state, "canceled")
+        # Without its XML, the total of the invoice.
+        self.assertEqual(mocked.call_args.args[3], invoice.amount_total)
 
     def test_action_check_status_from_payment(self):
+        """A payment complement is queried with its Total of 0, not the amount."""
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
         payment = self._register_invoice_payment(invoice)
         document = self._create_document(
@@ -125,9 +128,10 @@ class TestCFDIDocumentAccount(CFDIAccountTestCommon):
             type(self.service),
             "check_cfdi_status",
             return_value="published",
-        ):
+        ) as mocked:
             document.action_check_status()
         self.assertEqual(document.state, "published")
+        self.assertEqual(mocked.call_args.args[3], 0)
 
     def test_download_files_with_invoice_report(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())

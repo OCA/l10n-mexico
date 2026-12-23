@@ -151,23 +151,5 @@ class Document(models.Model):
         vals["serie"] = serie
         vals["folio"] = folio
 
-    def action_check_status(self):
-        self.ensure_one()
-
-        service = self.issuer_id.service_id.sudo()
-        amount_total = 0
-        if self.related_invoice_id:
-            amount_total = self.related_invoice_id.amount_total
-
-        if self.related_payment_id:
-            amount_total = self.related_payment_id.amount
-
-        status = service.check_cfdi_status(
-            self.uuid, self.issuer_id.vat, self.receiver_id.vat, amount_total
-        )
-
-        if self.state != status:
-            self.state = status
-
     def download_files_if_needed(self):
         self._compute_download_files_if_needed()
