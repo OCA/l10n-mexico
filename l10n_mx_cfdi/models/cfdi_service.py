@@ -3,7 +3,8 @@ import logging
 
 from satcfdi.cfdi import CFDI
 from satcfdi.models import Signer
-from satcfdi.pacs import Accept, CancelReason
+from satcfdi.pacs import Accept, CancelReason, Environment
+from satcfdi.pacs.sat import SAT
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -604,7 +605,7 @@ class CFDIService(models.Model):
         )
 
     def check_cfdi_status(self, uuid, issuer_rfc, receiver_rfc, amount_total):
-        """Query CFDI status through the PAC when supported; otherwise unknown."""
+        """Query CFDI status through the PAC, or the SAT when the PAC can't."""
         self.ensure_one()
         pac = self._get_pac()
         try:
@@ -617,7 +618,20 @@ class CFDIService(models.Model):
                     "Total": amount_total,
                 }
             )
-            res = pac.status(stub)
+            try:
+                res = pac.status(stub)
+            except NotImplementedError:
+                # Some PACs (e.g. Finkok) have no status query: ask the SAT's
+                # public CFDI status service, which works for any PAC. A CFDI
+                # stamped in a PAC sandbox is not registered at the SAT (and its
+                # test service is gone), so there is nothing to ask then.
+                if self.sandbox_mode:
+                    _logger.info(
+                        "No SAT status for CFDI %s: it was stamped in sandbox mode",
+                        uuid,
+                    )
+                    return "unknown"
+                res = SAT(environment=Environment.PRODUCTION).status(stub)
         except NotImplementedError:
             return "unknown"
         except Exception:
@@ -625,10 +639,17 @@ class CFDIService(models.Model):
             return "unknown"
 
         status = None
+        cancellation = ""
         if isinstance(res, dict):
             status = res.get("Status") or res.get("estado") or res.get("Estado")
+            cancellation = str(res.get("EstatusCancelacion") or "").strip()
         status = str(status or "")
         if status in ("Vigente", "published", "Active"):
+            # Until the receiver accepts a cancellation, the SAT keeps the CFDI
+            # valid with the cancellation "En proceso". A rejected one
+            # ("Solicitud rechazada") leaves it valid.
+            if cancellation == "En proceso":
+                return "pending_cancel"
             return "published"
         if status in ("Cancelado", "cancelled", "canceled", "Cancelled"):
             return "canceled"
