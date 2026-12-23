@@ -1,2 +1,2 @@
 # generated from manifests external_dependencies
-satcfdi
+satcfdi>=26.12.1
