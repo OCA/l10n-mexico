@@ -255,7 +255,17 @@ class TestAccountMove(CFDIAccountTestCommon):
     def test_orphan_stamp_is_reused_on_retry(self):
         """A stamp whose transaction was rolled back is not issued twice."""
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
-        with self._mock_cfdi_publish():
+        # A UUID of its own, also in the XML: the demo document has the one of
+        # ACTIVE_CFDI_RESPONSE, and with a document a stamp is no orphan.
+        own_uuid = "55555555-5555-5555-5555-555555555555"
+        response = dict(
+            ACTIVE_CFDI_RESPONSE,
+            uuid=own_uuid,
+            xml=ACTIVE_CFDI_RESPONSE["xml"].replace(
+                ACTIVE_CFDI_RESPONSE["uuid"].encode(), own_uuid.encode()
+            ),
+        )
+        with patch.object(type(self.service), "create_cfdi", return_value=response):
             invoice.action_generate_cfdi()
         document = invoice.cfdi_document_id
         uuid = document.uuid
