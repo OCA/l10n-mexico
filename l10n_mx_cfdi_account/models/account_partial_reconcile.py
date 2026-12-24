@@ -102,8 +102,9 @@ class AccountPartialReconcile(models.Model):
 
         The balance of a credit note applied to another invoice is a payment
         of that invoice, with SAT payment form 17 (compensation), dated when it
-        is applied. Applied to the invoice it reverses, it is not: its CFDI,
-        related to that invoice, already lowers its balance.
+        is applied. Applied to an invoice its CFDI is related to, it is not:
+        the credit note already lowers that invoice, whether it reverses it or
+        was related to it by hand or by the reconciliation.
         """
         for partial in self:
             invoice = partial.debit_move_id.move_id
@@ -111,7 +112,7 @@ class AccountPartialReconcile(models.Model):
             if (
                 refund.move_type == "out_refund"
                 and invoice.move_type == "out_invoice"
-                and invoice != refund.reversed_entry_id
+                and not refund._l10n_mx_cfdi_refund_lowers(invoice)
                 and invoice.l10n_mx_cfdi_auto
                 and invoice.cfdi_required
                 and invoice.payment_method_id.code == "PPD"

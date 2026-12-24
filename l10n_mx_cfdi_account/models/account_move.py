@@ -249,6 +249,20 @@ class AccountMove(models.Model):
             [("type", "=", "E"), ("state", "=", "published")]
         )
 
+    def _l10n_mx_cfdi_refund_lowers(self, invoice):
+        """Whether the CFDI of this credit note already lowers ``invoice``.
+
+        It does when the credit note reverses the invoice, or when its CFDI is
+        related to the CFDI of the invoice: set by hand, or taken from the
+        reconciliation of a credit note without an origin, such as a discount.
+        Then a compensation would lower the same invoice a second time.
+        """
+        self.ensure_one()
+        if invoice == self.reversed_entry_id:
+            return True
+        related = self._l10n_mx_cfdi_published_refund_cfdi().related_document_ids
+        return bool(related.target_id & invoice.related_cert_ids)
+
     def _l10n_mx_cfdi_refund_stamped_on_reconcile(self):
         """Whether the credit note has no origin to relate its CFDI to.
 

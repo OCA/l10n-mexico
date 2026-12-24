@@ -286,6 +286,42 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         self.assertEqual(docto["ImpSaldoAnt"], Decimal(str(invoice.amount_total)))
         self.assertEqual(docto["NumParcialidad"], 1)
 
+    def test_discount_without_origin_has_no_compensation(self):
+        """A discount stamped on reconciliation is already related to the invoice."""
+        invoice = self._stamped("dddddddd-0000-0000-0000-000000000001", **self._ppd())
+        refund = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(move_type="out_refund")
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        self.assertEqual([cfdi["TipoDeComprobante"] for cfdi in captured], ["E"])
+        self.assertFalse(
+            self._receivable(
+                invoice
+            ).matched_credit_ids._l10n_mx_cfdi_payment_cfdi_documents()
+        )
+
+    def test_refund_related_by_hand_has_no_compensation(self):
+        """A credit note whose CFDI is related to the invoice is no payment of it."""
+        invoice = self._stamped("dddddddd-0000-0000-0000-000000000002", **self._ppd())
+        refund = self._stamped_refund("dddddddd-0000-0000-0000-000000000003")
+        self.env["l10n_mx_cfdi.document_relation"].create(
+            {
+                "source_id": refund._l10n_mx_cfdi_published_refund_cfdi().id,
+                "target_id": invoice.cfdi_document_id.id,
+                "relation_type_id": self.env.ref(
+                    "l10n_mx_catalogs.c_tipo_relacion_1"
+                ).id,
+            }
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        self.assertFalse(captured)
+
     def test_refund_on_its_origin_has_no_compensation(self):
         origin = self._stamped("bbbbbbbb-0000-0000-0000-000000000001", **self._ppd())
         refund = self._stamped_refund("bbbbbbbb-0000-0000-0000-000000000002", origin)
