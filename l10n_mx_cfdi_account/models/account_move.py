@@ -1,5 +1,6 @@
 import base64
 import logging
+import warnings
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -809,46 +810,14 @@ class AccountMove(models.Model):
         }
 
     def prepare_invoice_cfdi_total_taxes(self):
-        self.ensure_one()
-
-        total_taxes = {}
-        for line in self.line_ids:
-            if line.tax_line_id:
-                tax_id = line.tax_line_id
-                tax_code = tax_id.extract_l10n_mx_tax_code()
-                if not tax_code:
-                    raise UserError(
-                        self.env._(
-                            "The tax code for tax %s is not defined.",
-                            tax_id.name,
-                        )
-                    )
-
-                tax_rate = (
-                    tax_id.amount / 100
-                    if tax_id.amount_type == "percent"
-                    else tax_id.amount
-                )
-
-                if tax_code in total_taxes:
-                    total_taxes[tax_code]["Base"] += line.tax_base_amount
-                    total_taxes[tax_code]["Total"] += line.price_total
-                else:
-                    total_taxes[tax_code] = {
-                        "Name": tax_code,
-                        "Rate": tax_rate,
-                        "IsRetention": tax_id.extract_is_retention(),
-                        "Factor": tax_id.extract_l10n_mx_factor_type(),
-                        "Base": line.tax_base_amount,
-                        "Total": line.price_total,
-                    }
-
-        # prepare float values to be serialized as JSON
-        for _k, v in total_taxes.items():
-            v["Base"] = json_float_round(v["Base"], 2)
-            v["Total"] = json_float_round(v["Total"], 2)
-
-        return list(total_taxes.values())
+        """Deprecated, use ``_l10n_mx_cfdi_get_tax_details()``."""
+        warnings.warn(
+            "prepare_invoice_cfdi_total_taxes() is deprecated, "
+            "use _l10n_mx_cfdi_get_tax_details()",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._l10n_mx_cfdi_get_tax_details()["taxes"]
 
     def button_draft(self):
         for rec in self:

@@ -416,28 +416,25 @@ class AccountPayment(models.Model):
     def _compute_taxes(self, amount_paid, invoice, paid_before=0.0):
         """Taxes (ImpuestosDR) for the share of ``invoice`` paid.
 
-        The taxes come from the invoice concepts, the same data used to stamp
-        the invoice, grouped by SAT tax, factor, rate and transfer or
-        withholding, and scaled by the paid share of the invoice total.
+        The taxes are the ones stamped in the CFDI of the invoice, scaled by
+        the paid share of its total. Without its XML, they are computed from
+        the invoice.
 
         Each amount is the rounded share paid so far, including this payment,
         minus the rounded share paid before it, so the payments of an invoice
         add up exactly to its taxes.
         """
-        grouped = {}
-        for line in invoice.line_ids.filtered("product_id"):
-            for tax in line._gater_cfdi_item_data().get("Taxes") or []:
-                key = (
-                    tax["Name"],
-                    tax.get("Factor") or "Tasa",
-                    tax["Rate"],
-                    tax["IsRetention"],
-                )
-                group = grouped.setdefault(key, dict(tax, Base=0.0, Total=0.0))
-                group["Base"] += tax["Base"]
-                group["Total"] += tax["Total"]
+        invoice_cfdi = invoice.related_cert_ids.filtered(
+            lambda cfdi: cfdi.type == "I"
+            and cfdi.state == "published"
+            # A global invoice also has the taxes of other invoices
+            and not cfdi.is_global_note
+        )[:1]
+        taxes = invoice_cfdi._l10n_mx_cfdi_get_stamped_taxes() if invoice_cfdi else None
+        if taxes is None:
+            taxes = invoice._l10n_mx_cfdi_get_tax_details()["taxes"]
 
-        if not grouped or not invoice.amount_total:
+        if not taxes or not invoice.amount_total:
             return []
 
         ratio_before = paid_before / invoice.amount_total
@@ -452,7 +449,7 @@ class AccountPayment(models.Model):
 
         return [
             dict(tax, Base=paid_share(tax["Base"]), Total=paid_share(tax["Total"]))
-            for tax in grouped.values()
+            for tax in taxes
         ]
 
     def cancel_payment_cfdi(self):

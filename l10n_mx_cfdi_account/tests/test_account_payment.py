@@ -1,3 +1,4 @@
+import base64
 from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 from unittest.mock import PropertyMock, patch
@@ -257,6 +258,80 @@ class TestAccountPayment(CFDIAccountTestCommon):
         self.assertEqual(invoice.amount_residual, 0.0)
         self.assertEqual(base, Decimal("100.00"))
         self.assertEqual(total, Decimal("16.00"))
+
+    def _stamp_invoice_xml(self, invoice, conceptos):
+        """Published CFDI of the invoice with the given concepts in its XML."""
+        document = self._create_published_invoice_cfdi(invoice)
+        document.xml_file = base64.b64encode(
+            f"""<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4">
+            <cfdi:Conceptos>{conceptos}</cfdi:Conceptos>
+            </cfdi:Comprobante>""".encode()
+        )
+        return document
+
+    def test_compute_taxes_from_stamped_xml(self):
+        """The payment has the stamped taxes, not the ones computed now."""
+        invoice = self._invoice_with_lines(
+            [(1000.0, self._l10n_mx_tax("16%", 16.0)), (10.33, self.tax_sale_a)]
+        )
+        document = self._stamp_invoice_xml(
+            invoice,
+            """
+            <cfdi:Concepto><cfdi:Impuestos>
+              <cfdi:Traslados><cfdi:Traslado Base="1000.00" Impuesto="002"
+                TipoFactor="Tasa" TasaOCuota="0.160000" Importe="160.00"/>
+              </cfdi:Traslados>
+              <cfdi:Retenciones><cfdi:Retencion Base="1000.00" Impuesto="001"
+                TipoFactor="Tasa" TasaOCuota="0.100000" Importe="100.00"/>
+              </cfdi:Retenciones>
+            </cfdi:Impuestos></cfdi:Concepto>
+            <cfdi:Concepto><cfdi:Impuestos>
+              <cfdi:Traslados><cfdi:Traslado Base="10.33" Impuesto="002"
+                TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1.65"/>
+              <cfdi:Traslado Base="50.00" Impuesto="002" TipoFactor="Exento"/>
+              </cfdi:Traslados>
+            </cfdi:Impuestos></cfdi:Concepto>
+            """,
+        )
+        compute_taxes = self.env["account.payment"]._compute_taxes
+        self.assertEqual(
+            self._taxes_summary(compute_taxes(invoice.amount_total, invoice)),
+            [
+                ("ISR", True, "Tasa", 0.1, 1000.0, 100.0),
+                ("IVA", False, "Exento", 0.0, 50.0, 0.0),
+                ("IVA", False, "Tasa", 0.16, 1010.33, 161.65),
+            ],
+        )
+        # The XML of a global invoice has other invoices too
+        document.is_global_note = True
+        self.assertEqual(
+            len(compute_taxes(invoice.amount_total, invoice)),
+            len(invoice._l10n_mx_cfdi_get_tax_details()["taxes"]),
+        )
+
+    def test_compute_taxes_stamped_without_taxes(self):
+        invoice = self._invoice_with_lines([(100.0, self._l10n_mx_tax("16%", 16.0))])
+        self._stamp_invoice_xml(invoice, "<cfdi:Concepto/>")
+        self.assertEqual(
+            self.env["account.payment"]._compute_taxes(invoice.amount_total, invoice),
+            [],
+        )
+
+    def test_compute_taxes_unreadable_xml(self):
+        """Without a valid XML the taxes are computed from the invoice."""
+        invoice = self._invoice_with_lines([(100.0, self._l10n_mx_tax("16%", 16.0))])
+        document = self._create_published_invoice_cfdi(invoice)
+        document.xml_file = base64.b64encode(b"not an XML")
+        with self.assertLogs(
+            "odoo.addons.l10n_mx_cfdi_account.models.cfdi_document", "WARNING"
+        ):
+            taxes = self.env["account.payment"]._compute_taxes(
+                invoice.amount_total, invoice
+            )
+        self.assertEqual(
+            self._taxes_summary(taxes),
+            [("IVA", False, "Tasa", 0.16, 100.0, 16.0)],
+        )
 
     def test_prepare_payment_cfdi_exempt_tax(self):
         invoice = self._post_cfdi_invoice(
