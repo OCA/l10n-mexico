@@ -43,6 +43,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         retention_tax = self.env["account.tax"].create(
             {
                 "name": "IVA RET 4%",
+                "l10n_mx_tax_type": "iva",
                 "amount": 4.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
@@ -125,6 +126,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         exempt = self.env["account.tax"].create(
             {
                 "name": "Exento",
+                "l10n_mx_tax_type": "iva",
                 "amount": 0.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
@@ -155,6 +157,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         included_tax = self.env["account.tax"].create(
             {
                 "name": "IVA 16% Included",
+                "l10n_mx_tax_type": "iva",
                 "amount": 16.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
@@ -192,6 +195,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         ieps = self.env["account.tax"].create(
             {
                 "name": "8% IEPS",
+                "l10n_mx_tax_type": "ieps",
                 "amount": 8.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
@@ -203,6 +207,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         iva = self.env["account.tax"].create(
             {
                 "name": "IVA 16%",
+                "l10n_mx_tax_type": "iva",
                 "amount": 16.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
@@ -246,6 +251,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         iva = self.env["account.tax"].create(
             {
                 "name": "IVA 16%",
+                "l10n_mx_tax_type": "iva",
                 "amount": 16.0,
                 "tax_group_id": self.tax_sale_a.tax_group_id.id,
             }
@@ -265,6 +271,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         iva = self.env["account.tax"].create(
             {
                 "name": "IVA 16%",
+                "l10n_mx_tax_type": "iva",
                 "amount": 16.0,
                 "price_include_override": "tax_included",
                 "tax_group_id": self.tax_sale_a.tax_group_id.id,

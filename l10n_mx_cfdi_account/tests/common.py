@@ -27,6 +27,10 @@ class CFDIAccountTestCommon(CFDITestMixin, AccountTestInvoicingCommon):
                 "l10n_mx_cfdi_auto": False,
             }
         )
+        # The generic chart of the tests has no SAT tax types
+        cls.env["account.tax"].search(
+            [("company_id", "=", cls.company.id)]
+        ).l10n_mx_tax_type = "iva"
         cls.service = cls._create_cfdi_service()
         cls.issuer = cls._create_cfdi_issuer(cls.service)
         cls.issuer.write(
@@ -149,6 +153,7 @@ class CFDIAccountTestCommon(CFDITestMixin, AccountTestInvoicingCommon):
         ) or self.env["account.tax"].create(
             {
                 "name": "IVA 16%",
+                "l10n_mx_tax_type": "iva",
                 "amount": 16.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",

@@ -10,6 +10,7 @@ class TestTaxDetails(CFDIAccountTestCommon):
         return self.env["account.tax"].create(
             {
                 "name": name,
+                "l10n_mx_tax_type": "ieps" if "IEPS" in name else "iva",
                 "amount": amount,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
