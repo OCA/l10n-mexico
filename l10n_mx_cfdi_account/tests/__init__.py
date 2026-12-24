@@ -9,4 +9,5 @@ from . import test_cfdi_document_account
 from . import test_download_cfdi_files_wizard
 from . import test_report_layout
 from . import test_sat_69b
+from . import test_tax_details
 from . import test_wizards
