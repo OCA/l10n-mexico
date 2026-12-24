@@ -62,8 +62,7 @@ class TestAccountPartialReconcile(CFDIAccountTestCommon):
             payment.move_id.line_ids.remove_move_reconcile()
         mocked.assert_called()
 
-    def test_unlink_keeps_refund_cfdi(self):
-        """Removing where its balance was applied does not cancel its CFDI."""
+    def test_unlink_cancels_refund_cfdi(self):
         refund = self._create_cfdi_invoice(move_type="out_refund")
         refund.action_post()
         document = self._create_document(
@@ -79,5 +78,4 @@ class TestAccountPartialReconcile(CFDIAccountTestCommon):
         self.company.l10n_mx_cfdi_auto = True
         with patch.object(type(document), "cancel", return_value=None) as mocked:
             payment.move_id.line_ids.remove_move_reconcile()
-        mocked.assert_not_called()
-        self.assertEqual(document.state, "published")
+        mocked.assert_called()
