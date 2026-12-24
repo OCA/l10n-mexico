@@ -192,7 +192,11 @@ class AccountPayment(models.Model):
 
             previous_balance, amount_paid = self._cfdi_docto_imp_amounts(invoice)
 
-            tax_data = self._compute_taxes(amount_paid, invoice)
+            tax_data = self._compute_taxes(
+                amount_paid,
+                invoice,
+                paid_before=invoice.amount_total - previous_balance,
+            )
             impuestos_dr = None
             if tax_data:
                 objeto_imp = "02"
@@ -409,12 +413,16 @@ class AccountPayment(models.Model):
         # SAT allows up to 10 decimal places for EquivalenciaDR.
         return Decimal(str(rate)).quantize(Decimal("0.0000000001"))
 
-    def _compute_taxes(self, amount_paid, invoice):
+    def _compute_taxes(self, amount_paid, invoice, paid_before=0.0):
         """Taxes (ImpuestosDR) for the share of ``invoice`` paid.
 
         The taxes come from the invoice concepts, the same data used to stamp
         the invoice, grouped by SAT tax, factor, rate and transfer or
         withholding, and scaled by the paid share of the invoice total.
+
+        Each amount is the rounded share paid so far, including this payment,
+        minus the rounded share paid before it, so the payments of an invoice
+        add up exactly to its taxes.
         """
         grouped = {}
         for line in invoice.line_ids.filtered("product_id"):
@@ -432,13 +440,18 @@ class AccountPayment(models.Model):
         if not grouped or not invoice.amount_total:
             return []
 
-        ratio = amount_paid / invoice.amount_total
-        return [
-            dict(
-                tax,
-                Base=json_float_round(tax["Base"] * ratio, 2),
-                Total=json_float_round(tax["Total"] * ratio, 2),
+        ratio_before = paid_before / invoice.amount_total
+        ratio_after = (paid_before + amount_paid) / invoice.amount_total
+
+        def paid_share(amount):
+            return json_float_round(
+                json_float_round(amount * ratio_after, 2)
+                - json_float_round(amount * ratio_before, 2),
+                2,
             )
+
+        return [
+            dict(tax, Base=paid_share(tax["Base"]), Total=paid_share(tax["Total"]))
             for tax in grouped.values()
         ]
 

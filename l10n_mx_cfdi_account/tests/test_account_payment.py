@@ -240,6 +240,24 @@ class TestAccountPayment(CFDIAccountTestCommon):
             [("IVA", False, "Tasa", 0.16, 500.0, 80.0)],
         )
 
+    def test_prepare_payment_cfdi_partial_payments_add_up(self):
+        """The taxes of three partial payments add up to the ones invoiced."""
+        invoice = self._invoice_with_lines([(100.0, self._l10n_mx_tax("16%", 16.0))])
+        invoice.payment_method_id = self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD")
+        self._post_cfdi_invoice(invoice)
+        self._create_published_invoice_cfdi(invoice)
+        base = total = Decimal(0)
+        for amount in (38.67, 38.67, 38.66):
+            payment = self._register_invoice_payment(invoice, amount=amount)
+            docto = self._first_docto_relacionado(payment.prepare_payment_cfdi())
+            self.assertEqual(docto["ImpPagado"], Decimal(str(amount)))
+            traslado = docto["ImpuestosDR"]["TrasladosDR"][0]
+            base += traslado["BaseDR"]
+            total += traslado["ImporteDR"]
+        self.assertEqual(invoice.amount_residual, 0.0)
+        self.assertEqual(base, Decimal("100.00"))
+        self.assertEqual(total, Decimal("16.00"))
+
     def test_prepare_payment_cfdi_exempt_tax(self):
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(

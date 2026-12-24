@@ -124,14 +124,14 @@ class CFDIAccountTestCommon(CFDITestMixin, AccountTestInvoicingCommon):
         self.company.l10n_mx_cfdi_auto = auto
         return invoice
 
-    def _register_invoice_payment(self, invoice, payment_form=None):
+    def _register_invoice_payment(self, invoice, payment_form=None, amount=None):
         payment_form = payment_form or self.env.ref("l10n_mx_catalogs.c_forma_pago_03")
         register = (
             self.env["account.payment.register"]
             .with_context(active_model="account.move", active_ids=invoice.ids)
             .create(
                 {
-                    "amount": invoice.amount_residual,
+                    "amount": amount or invoice.amount_residual,
                     "payment_form_id": payment_form.id,
                 }
             )
