@@ -299,10 +299,8 @@ class AccountPayment(models.Model):
             tipo_de_comprobante="P",
             lugar_expedicion=issuer.zip,
             moneda="XXX",
-            # Serie and Folio are optional; a document without them (e.g. a
-            # compensation) must omit them: satcfdi cannot write False.
-            serie=serie or None,
-            folio=folio or None,
+            serie=serie,
+            folio=folio,
             fecha=fecha,
             complemento=pagos,
             exportacion="01",
