@@ -1,15 +1,17 @@
-from unittest.mock import patch
-
 from .common import CFDIAccountTestCommon
 
 
 class TestAccountMoveLine(CFDIAccountTestCommon):
     def test_compute_cfdi_fields(self):
+        """The amounts of the concept are stored when the CFDI is generated."""
         invoice = self._create_cfdi_invoice()
         line = invoice.invoice_line_ids[0]
+        self.assertFalse(line.cfdi_price_unit)
+        invoice.gather_invoice_cfdi_items_data()
         self.assertEqual(line.cfdi_subtotal, 100.0)
         self.assertEqual(line.cfdi_price_unit, 100.0)
         self.assertEqual(line.cfdi_discount, 0.0)
+        self.assertFalse(invoice.copy().invoice_line_ids.cfdi_price_unit)
 
     def test_compute_cfdi_fields_with_discount(self):
         invoice = self._create_cfdi_invoice(
@@ -26,8 +28,10 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
                 )
             ]
         )
+        invoice.gather_invoice_cfdi_items_data()
         line = invoice.invoice_line_ids[0]
-        self.assertGreater(line.cfdi_discount, 0)
+        self.assertEqual(line.cfdi_price_unit, 100.0)
+        self.assertEqual(line.cfdi_discount, 10.0)
 
     def test_compute_cfdi_fields_with_default_code(self):
         self.cfdi_product.default_code = "SKU-001"
@@ -154,7 +158,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
                 "amount": 16.0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
-                "price_include": True,
+                "price_include_override": "tax_included",
                 "tax_group_id": self.tax_sale_a.tax_group_id.id,
                 "company_id": self.company.id,
             }
@@ -180,28 +184,7 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         line = invoice.invoice_line_ids[0]
         item = line._gater_cfdi_item_data()
         self.assertEqual(item["TaxObject"], "02")
-        self.assertGreater(line.cfdi_subtotal, 0)
-
-    def test_gater_cfdi_item_discount_fixed_and_skip_round(self):
-        invoice = self._create_cfdi_invoice()
-        line = invoice.invoice_line_ids[0]
-        # UnitPrice is recomputed from Subtotal; fixed discount lands in Discount
-        with patch.object(type(line), "discount_fixed", 5.0, create=True):
-            item = line._gater_cfdi_item_data()
-            self.assertGreater(item["Discount"], 0.0)
-
-        payload = {"UnitPrice": 1.234, "Description": "x"}
-        line._round_values_to_currency_precision(payload, skip={"Description"})
-        self.assertEqual(payload["Description"], "x")
-        self.assertNotEqual(payload["UnitPrice"], 1.234)
-
-    def test_gater_cfdi_item_price_include_tax_branch(self):
-        invoice = self._create_cfdi_invoice()
-        line = invoice.invoice_line_ids[0]
-        tax = line.tax_ids[:1]
-        with patch.object(type(tax), "price_include", True, create=True):
-            item = line._gater_cfdi_item_data()
-        self.assertEqual(item["TaxObject"], "02")
+        self.assertEqual(item["Subtotal"], 100.0)
 
     def test_compute_cfdi_fields_with_ieps_affecting_iva_base(self):
         """IVA is computed on the price plus IEPS, and so is its CFDI base."""
@@ -246,3 +229,62 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         self.assertEqual((taxes["IEPS"]["Base"], taxes["IEPS"]["Total"]), (100.0, 8.0))
         self.assertEqual((taxes["IVA"]["Base"], taxes["IVA"]["Total"]), (108.0, 17.28))
         self.assertEqual(item["Subtotal"], 100.0)
+
+    def _assert_cfdi_matches_invoice(self, invoice):
+        """The stamped totals are the ones of the journal entry."""
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(float(cfdi["Total"]), invoice.amount_total)
+        for concept in cfdi["Conceptos"]:
+            self.assertEqual(
+                concept["Importe"] - (concept.get("Descuento") or 0),
+                concept["Impuestos"]["Traslados"][0]["Base"],
+            )
+        return cfdi
+
+    def test_cfdi_total_matches_with_global_rounding(self):
+        self.company.tax_calculation_rounding_method = "round_globally"
+        iva = self.env["account.tax"].create(
+            {
+                "name": "IVA 16%",
+                "amount": 16.0,
+                "tax_group_id": self.tax_sale_a.tax_group_id.id,
+            }
+        )
+        line = {
+            "product_id": self.cfdi_product.id,
+            "price_unit": 10.33,
+            "tax_ids": [(6, 0, iva.ids)],
+        }
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[(0, 0, line) for _i in range(3)]
+        )
+        self.assertEqual(invoice.amount_total, 35.95)
+        self._assert_cfdi_matches_invoice(invoice)
+
+    def test_cfdi_total_matches_with_price_included_and_discount(self):
+        iva = self.env["account.tax"].create(
+            {
+                "name": "IVA 16%",
+                "amount": 16.0,
+                "price_include_override": "tax_included",
+                "tax_group_id": self.tax_sale_a.tax_group_id.id,
+            }
+        )
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "quantity": 7,
+                        "price_unit": 99.99,
+                        "discount": 12.5,
+                        "tax_ids": [(6, 0, iva.ids)],
+                    },
+                )
+            ]
+        )
+        self.assertEqual(invoice.amount_total, 612.44)
+        cfdi = self._assert_cfdi_matches_invoice(invoice)
+        self.assertEqual(float(cfdi["Descuento"]), 75.42)

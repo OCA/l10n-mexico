@@ -628,13 +628,24 @@ class AccountMove(models.Model):
         """
         self.ensure_one()
 
+        lines_details = self._l10n_mx_cfdi_get_tax_details()["lines"]
         cfdi_items_data = []
         for line in self.line_ids:
-            if not line.product_id:
+            if not line.product_id or line.id not in lines_details:
                 continue
 
-            cfdi_item_data = line._gater_cfdi_item_data()
+            cfdi_item_data = line.with_context(
+                l10n_mx_cfdi_lines_details=lines_details
+            )._gater_cfdi_item_data()
             cfdi_items_data.append(cfdi_item_data)
+            # Used in the printed invoice
+            line.write(
+                {
+                    "cfdi_price_unit": cfdi_item_data["UnitPrice"],
+                    "cfdi_subtotal": cfdi_item_data["Subtotal"],
+                    "cfdi_discount": cfdi_item_data["Discount"],
+                }
+            )
 
         return cfdi_items_data
 
@@ -668,39 +679,6 @@ class AccountMove(models.Model):
                 )
 
         return err_msg
-
-    @api.model
-    def _gather_invoice_cfdi_item_taxes_data(self, line, discount):
-        """Gather the taxes data for a CFDI item."""
-
-        price_unit_wo_discount = line.price_unit - discount
-
-        taxes = []
-        for tax_id in line.tax_ids:
-            computed_tax = tax_id.compute_all(
-                price_unit_wo_discount,
-                quantity=line.quantity,
-                currency=line.currency_id,
-            )
-            tax_rate = (
-                tax_id.amount / 100
-                if tax_id.amount_type == "percent"
-                else tax_id.amount
-            )
-            tax_total = (
-                computed_tax["taxes"][0]["amount"] if computed_tax["taxes"] else 0
-            )
-            taxes.append(
-                {
-                    "Name": tax_id.extract_l10n_mx_tax_code(),
-                    "Rate": tax_rate,
-                    "IsRetention": tax_id.extract_is_retention(),
-                    "Factor": tax_id.extract_l10n_mx_factor_type(),
-                    "Base": computed_tax["total_excluded"],
-                    "Total": tax_total,
-                }
-            )
-        return taxes
 
     def _l10n_mx_cfdi_get_tax_details(self):
         """CFDI amounts and SAT taxes of the invoice, as Odoo posted them.

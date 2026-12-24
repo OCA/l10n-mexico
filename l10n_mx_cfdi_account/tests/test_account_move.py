@@ -244,12 +244,6 @@ class TestAccountMove(CFDIAccountTestCommon):
         item = invoice.gater_invoice_cfdi_item_data(line)
         self.assertEqual(item["Quantity"], 1)
 
-    def test_gather_invoice_cfdi_item_taxes_data(self):
-        invoice = self._create_cfdi_invoice()
-        line = invoice.invoice_line_ids[0]
-        taxes = self.env["account.move"]._gather_invoice_cfdi_item_taxes_data(line, 0)
-        self.assertTrue(taxes)
-
     def test_prepare_invoice_cfdi_total_taxes(self):
         self.cfdi_product.taxes_id = [(6, 0, [self._iva_tax().id])]
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
