@@ -141,7 +141,7 @@ class AccountPayment(models.Model):
                 moneda="XXX",
                 serie=payment_cfdi.serie,
                 folio=payment_cfdi.folio,
-                fecha=self.move_id._format_cfdi_date_str(self.date),
+                fecha=self.move_id._format_cfdi_date_str(self.date, issuer),
                 informacion_global=global_information,
                 complemento=payment_complement,
                 exportacion="01",
@@ -246,7 +246,9 @@ class AccountPayment(models.Model):
                 docto["MetodoDePagoDR"] = metodo_dr
             related_documents.append(docto)
 
-        payment_date = self.move_id._format_cfdi_date_str(self.date)
+        payment_date = self.move_id._format_cfdi_date_str(
+            self.date, self.reconciled_invoice_ids.issuer_id[:1]
+        )
         if isinstance(payment_date, str):
             payment_date = datetime.strptime(payment_date, "%Y-%m-%dT%H:%M:%S")
 

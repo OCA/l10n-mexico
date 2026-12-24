@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import PropertyMock, patch
 
+from freezegun import freeze_time
 from lxml import etree
 
 from odoo import fields
@@ -278,6 +279,40 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertIn("T", date_str)
         # Stale invoice dates must not keep a Fecha outside the 72h stamp window.
         self.assertTrue(date_str.startswith(fields.Date.today().isoformat()))
+
+    @freeze_time("2026-06-11 02:30:00")
+    def test_format_cfdi_date_str_timezone(self):
+        """The date is the local one of the issuer, not the one of the user."""
+        for user_tz in (False, "UTC", "Europe/Madrid"):
+            self.env.user.tz = user_tz
+            for zip_code, invoice_date, expected in (
+                # Mexico City, Tijuana, Cancun and Culiacan
+                ("06000", "2026-06-10", "2026-06-10T20:30:00"),
+                ("22000", "2026-06-10", "2026-06-10T19:30:00"),
+                ("77500", "2026-06-10", "2026-06-10T21:30:00"),
+                ("80000", "2026-06-10", "2026-06-10T19:30:00"),
+                # Today in UTC
+                ("06000", "2026-06-11", "2026-06-10T20:30:00"),
+                # Issuer without zip code
+                (False, "2026-06-10", None),
+            ):
+                with self.subTest(tz=user_tz, zip=zip_code, date=invoice_date):
+                    self.issuer.zip = zip_code
+                    invoice = self._create_cfdi_invoice(invoice_date=invoice_date)
+                    result = invoice._format_cfdi_date_str(invoice.invoice_date)
+                    if expected:
+                        self.assertEqual(result, expected)
+                    elif not user_tz:
+                        self.assertEqual(result, "2026-06-10T20:30:00")
+
+    @freeze_time("2026-06-11 02:30:00")
+    def test_format_cfdi_date_str_unknown_zip(self):
+        self.env.user.tz = False
+        invoice = self._create_cfdi_invoice(invoice_date="2026-06-10")
+        self.issuer.zip = "XXXXX"
+        with self.assertLogs("odoo.addons.l10n_mx_cfdi_account", "WARNING"):
+            result = invoice._format_cfdi_date_str(invoice.invoice_date)
+        self.assertEqual(result, "2026-06-10T20:30:00")
 
     def test_gather_invoice_cfdi_data_global_information(self):
         public_partner = self.env.ref(

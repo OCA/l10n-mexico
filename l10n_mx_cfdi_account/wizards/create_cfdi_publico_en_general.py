@@ -155,7 +155,7 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
                 folio=cert.folio,
                 forma_pago=self.payment_form_id.code,
                 metodo_pago=self.payment_method_id.code,
-                fecha=self.move_ids._format_cfdi_date_str(self.date),
+                fecha=self.move_ids._format_cfdi_date_str(self.date, self.issuer_id),
                 informacion_global={
                     "Periodicity": self.periodicity_id.code,
                     "Months": self.meses_id.code,

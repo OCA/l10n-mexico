@@ -8,7 +8,7 @@
     "version": "19.0.2.3.0",
     "depends": ["l10n_mx_catalogs", "product"],
     "external_dependencies": {
-        "python": ["satcfdi"],
+        "python": ["satcfdi>=26.12.3"],
     },
     "data": [
         "security/ir.model.access.csv",

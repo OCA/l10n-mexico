@@ -3,8 +3,10 @@ import logging
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
+import pytz
 from lxml import etree
 from satcfdi.create.cfd import cfdi40
+from satcfdi.transform import get_timezone
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -598,7 +600,17 @@ class AccountMove(models.Model):
         )
         return currency.name, tipo_cambio
 
-    def _format_cfdi_date_str(self, document_date):
+    @api.model
+    def _l10n_mx_cfdi_get_timezone(self, issuer):
+        """Return the timezone of the place of issue of the CFDI."""
+        if issuer.zip:
+            try:
+                return get_timezone(issuer.zip)
+            except (KeyError, TypeError):
+                _logger.warning("No timezone for the zip code %s", issuer.zip)
+        return pytz.timezone(self.env.user.tz or "America/Mexico_City")
+
+    def _format_cfdi_date_str(self, document_date, issuer=None):
         """
         Format the date to be used in the CFDI
 
@@ -607,18 +619,24 @@ class AccountMove(models.Model):
         ISO 8601 format.
 
         SAT/PAC reject Fecha older than 72 hours at stamp time, so when the
-        document date is more than two days in the past we use "now" in the
-        user timezone instead of keeping the stale calendar day.
-        """
-        fixed_tz_recordset = self.with_context(**{"tz": self.env.user.tz})
-        now_utc = fields.Datetime.now()
-        now_utc_tz = fields.Datetime.context_timestamp(fixed_tz_recordset, now_utc)
+        document date is more than two days in the past we use "now" instead of
+        keeping the stale calendar day.
 
-        if document_date and (now_utc_tz.date() - document_date).days > 2:
+        The time is the one of the issuer, whatever the timezone of the user.
+        """
+        issuer = issuer or self.issuer_id[:1]
+        tz = self._l10n_mx_cfdi_get_timezone(issuer)
+        now_utc = fields.Datetime.now()
+        now = pytz.utc.localize(now_utc).astimezone(tz).replace(tzinfo=None)
+
+        if (now.date() - document_date).days > 2:
             # Outside the 72h stamp window — use current stamp time.
-            document_dt = now_utc_tz.replace(tzinfo=None)
+            document_dt = now
+        elif now.date() < document_date == now_utc.date():
+            # Today in UTC is still tomorrow for the issuer.
+            document_dt = now
         else:
-            document_dt = datetime.combine(document_date, now_utc_tz.time())
+            document_dt = datetime.combine(document_date, now.time())
 
         return document_dt.strftime("%Y-%m-%dT%H:%M:%S")
 
