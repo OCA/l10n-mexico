@@ -103,6 +103,7 @@ class AccountMoveLine(models.Model):
                         "Name": tax_id.extract_l10n_mx_tax_code(),
                         "Rate": tax_rate,
                         "IsRetention": is_retention,
+                        "Factor": tax_id.extract_l10n_mx_factor_type(),
                         "Base": tax_base,
                         "Total": tax_total,
                     }
