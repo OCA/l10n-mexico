@@ -2,3 +2,4 @@
 pdfminer.six
 requests-mock
 satcfdi
+satcfdi>=26.12.3
