@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from satcfdi.create.cfd import pago20
 
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import UserError
 
 
@@ -121,6 +121,17 @@ class AccountPartialReconcile(models.Model):
             ):
                 invoice._l10n_mx_cfdi_create_compensation_cfdi(partial)
 
+    @api.model
+    def _l10n_mx_cfdi_rate(self, from_currency, to_currency, company, date, digits):
+        """One unit of ``from_currency`` in ``to_currency``, with ``digits`` decimals.
+
+        ``_convert()`` rounds to the decimals of the target currency by default:
+        at 18.2345 MXN per USD, 1 MXN in USD gave 0.05 instead of 0.0548410979.
+        EquivalenciaDR takes up to 10 decimals and TipoCambioP up to 6.
+        """
+        rate = from_currency._convert(1.0, to_currency, company, date, round=False)
+        return Decimal(str(rate or 1.0)).quantize(Decimal(1).scaleb(-digits))
+
     def _l10n_mx_cfdi_create_payment_cfdi(self, payment_form, payment_date):
         """Stamp the payment complement of the invoice this reconciliation pays.
 
@@ -168,12 +179,9 @@ class AccountPartialReconcile(models.Model):
         if invoice.currency_id == currency:
             equivalencia = Decimal(1)
         else:
-            equivalencia = Decimal(
-                str(
-                    currency._convert(1.0, invoice.currency_id, company, payment_date)
-                    or 1.0
-                )
-            ).quantize(Decimal("0.0000000001"))
+            equivalencia = self._l10n_mx_cfdi_rate(
+                currency, invoice.currency_id, company, payment_date, 10
+            )
         payments_cfdi = invoice.related_cert_ids.filtered_domain(
             [("type", "=", "P"), ("state", "=", "published")]
         )
@@ -194,11 +202,8 @@ class AccountPartialReconcile(models.Model):
         if currency.name == "MXN":
             tipo_cambio = Decimal(1)
         else:
-            tipo_cambio = Decimal(
-                str(
-                    currency._convert(1.0, company.currency_id, company, payment_date)
-                    or 1.0
-                )
+            tipo_cambio = self._l10n_mx_cfdi_rate(
+                currency, company.currency_id, company, payment_date, 6
             )
         monto = Payment._cfdi_amount(amount, currency)
         pago = pago20.Pago(

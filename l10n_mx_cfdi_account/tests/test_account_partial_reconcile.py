@@ -255,6 +255,20 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
             type(self.service), "create_cfdi", side_effect=_create_cfdi
         )
 
+    def test_rate_is_not_rounded(self):
+        """EquivalenciaDR and TipoCambioP keep their decimals."""
+        mxn = self.env.ref("base.MXN")
+        usd = self.env.ref("base.USD")
+
+        def convert(amount, to_currency, company, date, round=True):  # noqa: A002
+            return 0.05 if round else 0.0548410979
+
+        with patch.object(type(mxn), "_convert", side_effect=convert):
+            rate = self.env["account.partial.reconcile"]._l10n_mx_cfdi_rate(
+                mxn, usd, self.company, fields.Date.today(), 10
+            )
+        self.assertEqual(rate, Decimal("0.0548410979"))
+
     def test_refund_balance_on_other_ppd_invoice_is_a_compensation(self):
         origin = self._stamped("aaaaaaaa-0000-0000-0000-000000000001")
         refund = self._stamped_refund("aaaaaaaa-0000-0000-0000-000000000002", origin)
