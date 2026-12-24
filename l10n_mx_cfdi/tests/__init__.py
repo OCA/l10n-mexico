@@ -10,4 +10,3 @@ from . import test_facturama_adapter
 from . import test_models
 from . import test_res_company
 from . import test_cefidia
-from . import test_cfdi_stamp_log

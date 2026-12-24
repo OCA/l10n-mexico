@@ -5,7 +5,6 @@ from . import (
     res_partner,
     cfdi_issuer,
     cfdi_document,
-    cfdi_stamp_log,
     res_company,
     product_template,
 )
