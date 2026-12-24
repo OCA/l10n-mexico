@@ -90,6 +90,32 @@ class TestCFDIStampLog(CFDITestMixin, TransactionCase):
         self.assertEqual(recent.state, "pending")
 
     @mute_logger(LOG_MODULE)
+    def test_cfdi_hash_ignores_only_the_date(self):
+        cfdi = {
+            "Fecha": "2026-12-24T10:00:00",
+            "Total": Decimal(0),
+            "Complemento": {"Pagos": {"Pago": [{"Monto": Decimal("100.00")}]}},
+        }
+        retry = dict(cfdi, Fecha="2026-12-24T10:05:00")
+        other = dict(
+            cfdi, Complemento={"Pagos": {"Pago": [{"Monto": Decimal("50.00")}]}}
+        )
+        self.assertEqual(self.Log._cfdi_hash(cfdi), self.Log._cfdi_hash(retry))
+        self.assertNotEqual(self.Log._cfdi_hash(cfdi), self.Log._cfdi_hash(other))
+
+    def test_pending_cancellation_stays_pending(self):
+        """A cancellation the receiver has to accept leaves the CFDI valid."""
+        orphan = self._orphan()
+        self.Log._cron_check()
+        with patch.object(
+            type(self.service),
+            "cancel_cfdi",
+            return_value={"Status": "pending", "Message": "En proceso"},
+        ):
+            orphan.action_cancel_at_sat()
+        self.assertEqual(orphan.state, "pending_cancel")
+        self.assertEqual(orphan.cancel_message, "En proceso")
+
     def test_cancel_an_orphan_stamp(self):
         orphan = self._orphan()
         self.Log._cron_check()

@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import json
 import logging
 from datetime import timedelta
 
@@ -13,6 +15,10 @@ _logger = logging.getLogger(__name__)
 
 # A stamp without a CFDI document this long after it was logged is an orphan.
 ORPHAN_DELAY = timedelta(minutes=15)
+
+# What a new attempt to stamp the same CFDI changes: its date, and the seal
+# and certificate that come with it.
+RETRY_FIELDS = ("Fecha", "Sello", "Certificado", "NoCertificado")
 
 
 class StampLog(models.Model):
@@ -39,6 +45,7 @@ class StampLog(models.Model):
             ("pending", "Por revisar"),
             ("linked", "Registrado"),
             ("orphan", "Huérfano"),
+            ("pending_cancel", "Cancelación pendiente"),
             ("canceled", "Cancelado"),
         ],
         string="Estado",
@@ -51,6 +58,12 @@ class StampLog(models.Model):
     serie = fields.Char(readonly=True)
     folio = fields.Char(readonly=True)
     total = fields.Char(readonly=True)
+    cfdi_hash = fields.Char(
+        readonly=True,
+        index=True,
+        help="Hash of the CFDI sent to the PAC, without its date: a stamp is "
+        "reused only for the same CFDI.",
+    )
     issuer_vat = fields.Char(string="RFC emisor", readonly=True)
     issuer_res_id = fields.Integer(string="ID del emisor", readonly=True)
     receiver_vat = fields.Char(string="RFC receptor", readonly=True)
@@ -107,6 +120,7 @@ class StampLog(models.Model):
             "serie": document.serie or False,
             "folio": document.folio or False,
             "total": self._cfdi_total(cfdi),
+            "cfdi_hash": self._cfdi_hash(cfdi),
             "issuer_vat": document.issuer_id.vat,
             "issuer_res_id": document.issuer_id.id,
             "receiver_vat": receiver.get("Rfc") or document.receiver_id.vat,
@@ -124,12 +138,39 @@ class StampLog(models.Model):
         return str(total) if total is not None else False
 
     @api.model
-    def _find_reusable(self, document, cfdi):
-        """An orphan stamp of the same document, to use instead of stamping again.
+    def _cfdi_hash(self, cfdi):
+        """Hash of the CFDI sent to the PAC, without what changes on a retry.
 
-        Same origin record, issuer, type, serie, folio, total and receiver, and
-        no CFDI document holds it: the transaction that stamped it was rolled
-        back. Returns the stamp as the PAC would (see ``normalize_pac_document``).
+        Comparing the total is not enough: a payment complement has a Total of
+        0, and the taxes, the product codes or the use of CFDI of an invoice
+        can change while its total doesn't. Any change but the date is another
+        CFDI, so its stamp is not reused.
+        """
+        if not hasattr(cfdi, "items"):
+            return False
+
+        def clean(value):
+            if hasattr(value, "items"):
+                return {str(key): clean(item) for key, item in value.items()}
+            if isinstance(value, list | tuple):
+                return [clean(item) for item in value]
+            return str(value)
+
+        data = {
+            key: value for key, value in clean(cfdi).items() if key not in RETRY_FIELDS
+        }
+        payload = json.dumps(data, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    @api.model
+    def _find_reusable(self, document, cfdi):
+        """An orphan stamp of the same CFDI, to use instead of stamping again.
+
+        Same origin record, issuer, serie, folio, total and receiver, the same
+        CFDI but for its date (``cfdi_hash``), and no CFDI document holds it:
+        the transaction that stamped it was rolled back. An orphan of a CFDI
+        that changed is not reused: it stays to be cancelled from the log.
+        Returns the stamp as the PAC would (see ``normalize_pac_document``).
         """
         origin_model, origin_res_id, _origin_name = (
             document._l10n_mx_cfdi_stamp_origin()
@@ -147,6 +188,7 @@ class StampLog(models.Model):
                 ("serie", "=", document.serie or False),
                 ("folio", "=", document.folio or False),
                 ("total", "=", self._cfdi_total(cfdi)),
+                ("cfdi_hash", "=", self._cfdi_hash(cfdi)),
             ]
         )
         for log in logs:
@@ -202,6 +244,15 @@ class StampLog(models.Model):
                 )
             res = issuer.service_id.sudo().cancel_cfdi(xml, "02", issuer=issuer)
             status = res.get("Status")
+            if status == "pending":
+                # The receiver has to accept: the CFDI is still valid.
+                log.write(
+                    {
+                        "state": "pending_cancel",
+                        "cancel_message": res.get("Message") or status,
+                    }
+                )
+                continue
             if status in ("rejected", "active"):
                 raise UserError(
                     self.env._(

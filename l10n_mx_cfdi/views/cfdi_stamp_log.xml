@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <list
                 decoration-danger="state == 'orphan'"
+                decoration-warning="state == 'pending_cancel'"
                 decoration-muted="state in ('linked', 'canceled')"
             >
                 <field name="create_date" string="Timbrado" />
