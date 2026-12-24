@@ -1,5 +1,6 @@
 import base64
 import json
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 from odoo.exceptions import UserError
@@ -477,6 +478,72 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         ):
             document.action_check_status()
         self.assertEqual(document.state, "published")
+
+    def _status_xml(self, document_type, total):
+        return base64.b64encode(
+            (
+                '<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" '
+                f'Version="4.0" TipoDeComprobante="{document_type}" Total="{total}">'
+                '<cfdi:Emisor Rfc="EKU9003173C9"/>'
+                '<cfdi:Receptor Rfc="XAXX010101000"/>'
+                "</cfdi:Comprobante>"
+            ).encode()
+        )
+
+    def test_action_check_status_reads_the_xml(self):
+        """The SAT is queried with the RFCs and the total of the stored XML."""
+        uuid = "22222222-2222-2222-2222-222222222222"
+        document = self._create_document(
+            state="published", uuid=uuid, xml_file=self._status_xml("I", "1160.00")
+        )
+        with patch.object(
+            type(self.service), "check_cfdi_status", return_value="published"
+        ) as mocked:
+            document.action_check_status()
+        mocked.assert_called_once_with(
+            uuid, "EKU9003173C9", "XAXX010101000", Decimal("1160.00")
+        )
+
+    def test_action_check_status_reads_a_cfdi_33_xml(self):
+        """A CFDI 3.3 is read from its own namespace."""
+        uuid = "44444444-4444-4444-4444-444444444444"
+        xml = base64.b64encode(
+            b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/3" '
+            b'Version="3.3" TipoDeComprobante="I" Total="58.00">'
+            b'<cfdi:Emisor Rfc="EKU9003173C9"/><cfdi:Receptor Rfc="XEXX010101000"/>'
+            b"</cfdi:Comprobante>"
+        )
+        document = self._create_document(state="published", uuid=uuid, xml_file=xml)
+        with patch.object(
+            type(self.service), "check_cfdi_status", return_value="published"
+        ) as mocked:
+            document.action_check_status()
+        mocked.assert_called_once_with(
+            uuid, "EKU9003173C9", "XEXX010101000", Decimal("58.00")
+        )
+
+    def test_action_check_status_incomplete_xml_uses_records(self):
+        """An XML without its issuer, receiver or total falls back to the records."""
+        uuid = "55555555-5555-5555-5555-555555555555"
+        xml = base64.b64encode(
+            b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Total="5.00"/>'
+        )
+        document = self._create_document(state="published", uuid=uuid, xml_file=xml)
+        with patch.object(
+            type(self.service), "check_cfdi_status", return_value="published"
+        ) as mocked:
+            document.action_check_status()
+        mocked.assert_called_once_with(uuid, self.issuer.vat, self.partner.vat, 0)
+
+    def test_action_check_status_payment_without_xml(self):
+        """Without its XML, a payment complement is queried with a Total of 0."""
+        uuid = "33333333-3333-3333-3333-333333333333"
+        document = self._create_document(type="P", state="published", uuid=uuid)
+        with patch.object(
+            type(self.service), "check_cfdi_status", return_value="published"
+        ) as mocked:
+            document.action_check_status()
+        mocked.assert_called_once_with(uuid, self.issuer.vat, self.partner.vat, 0)
 
     def test_download_files_falls_back_to_pac_when_report_empty(self):
         document = self._create_document(tracking_id="tracking-empty-report")

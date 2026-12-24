@@ -1,10 +1,12 @@
 import base64
 import json
 import logging
+from decimal import Decimal
 from io import BytesIO
 
 import qrcode
 from dateutil import parser
+from lxml import etree
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -552,18 +554,49 @@ class Document(models.Model):
         self.ensure_one()
 
         service = self.issuer_id.service_id.sudo()
-        amount_total = 0
-        if "related_invoice_id" in self._fields and self.related_invoice_id:
-            amount_total = self.related_invoice_id.amount_total
-        elif "related_payment_id" in self._fields and self.related_payment_id:
-            amount_total = self.related_payment_id.amount
-
+        issuer_rfc, receiver_rfc, amount_total = self._l10n_mx_cfdi_status_data()
         status = service.check_cfdi_status(
-            self.uuid, self.issuer_id.vat, self.receiver_id.vat, amount_total
+            self.uuid, issuer_rfc, receiver_rfc, amount_total
         )
 
         if self.state != status:
             self.state = status
+
+    def _l10n_mx_cfdi_status_data(self):
+        """Return ``(issuer RFC, receiver RFC, total)`` to query the SAT status.
+
+        The SAT finds a CFDI by the values it was stamped with, so they are read
+        from the stored XML: a payment complement has a Total of 0, and the
+        RFCs or the total of a document may no longer match its records. A
+        document without its XML falls back to the records.
+        """
+        self.ensure_one()
+        if self.xml_file:
+            root = etree.fromstring(base64.b64decode(self.xml_file))
+            ns = {"cfdi": root.nsmap.get("cfdi") or "http://www.sat.gob.mx/cfd/4"}
+            issuer = root.find("cfdi:Emisor", ns)
+            receiver = root.find("cfdi:Receptor", ns)
+            if issuer is not None and receiver is not None and root.get("Total"):
+                return (
+                    issuer.get("Rfc"),
+                    receiver.get("Rfc"),
+                    Decimal(root.get("Total")),
+                )
+        return (
+            self.issuer_id.vat,
+            self.receiver_id.vat,
+            self._l10n_mx_cfdi_status_total(),
+        )
+
+    def _l10n_mx_cfdi_status_total(self):
+        """Total of a document without its XML, for the SAT status query."""
+        self.ensure_one()
+        if self.type == "P":
+            # A payment complement is stamped with a Total of 0.
+            return 0
+        if "related_invoice_id" in self._fields and self.related_invoice_id:
+            return self.related_invoice_id.amount_total
+        return 0
 
     def action_get_cancellation_request_proof(self):
         self.ensure_one()
