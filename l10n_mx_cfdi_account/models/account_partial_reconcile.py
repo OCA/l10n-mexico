@@ -71,9 +71,7 @@ class AccountPartialReconcile(models.Model):
         for cfdi in reconcile_cfdis:
             cfdi.cancel("02")
 
-        # Removing a reconciliation deletes its cash basis entry, so some of
-        # these lines may no longer exist.
-        for move in move_line_ids.exists().move_id:
+        for move in move_line_ids.move_id:
             if not move.company_id.l10n_mx_cfdi_auto:
                 continue
             if move.move_type == "entry":
