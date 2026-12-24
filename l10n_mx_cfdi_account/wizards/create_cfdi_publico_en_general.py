@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools.safe_eval import datetime
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_builder
 
@@ -73,10 +72,11 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
 
             defaults_dict.update({"move_ids": related_invoice_objs})
 
-        currentDateTime = datetime.datetime.now()
+        # The user's date: the server clock is in UTC, a year ahead on the
+        # evening of December 31 in Mexico.
         defaults_dict.update(
             {
-                "year": currentDateTime.strftime("%Y"),
+                "year": str(fields.Date.context_today(self).year),
                 "cfdi_use_id": self.env.ref("l10n_mx_catalogs.c_uso_cfdi_S01").id,
                 "payment_method_id": self.env.ref(
                     "l10n_mx_catalogs.c_metodo_pago_PUE"

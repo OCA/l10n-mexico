@@ -1,6 +1,8 @@
 from datetime import date
 from unittest.mock import patch
 
+from freezegun import freeze_time
+
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import new_test_user
@@ -164,6 +166,17 @@ class TestGenericInvoiceCreateWizard(CFDIAccountTestCommon):
             defaults["cfdi_use_id"],
             self.env.ref("l10n_mx_catalogs.c_uso_cfdi_S01").id,
         )
+
+    def test_default_year_in_the_user_timezone(self):
+        """On the evening of December 31 in Mexico, the year is still that one."""
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        wizard = self.env["l10n_mx_cfdi_account.generic_invoice_create"].with_context(
+            active_model="account.move", active_ids=invoice.ids, tz="America/Mazatlan"
+        )
+        # A year far from the real one, so the server clock can't pass the test.
+        with freeze_time("2031-01-01 03:00:00"):
+            defaults = wizard.default_get(["year"])
+        self.assertEqual(defaults["year"], "2030")
 
     def test_validate_invoice_not_posted(self):
         invoice = self._create_cfdi_invoice()
