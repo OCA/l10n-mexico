@@ -1,0 +1,7 @@
+"id","name","code","account_type","reconcile","tag_ids","name@es"
+"cuenta113_01_02","VAT withheld by customers","113.01.02","asset_current","False","l10n_mx.tag_debit_balance_account","IVA retenido por clientes"
+"cuenta113_01_03","VAT to be withheld by customers","113.01.03","asset_current","True","l10n_mx.tag_debit_balance_account","IVA por retener por clientes"
+"cuenta113_08_02","Local taxes withheld by customers","113.08.02","asset_current","False","l10n_mx.tag_debit_balance_account","Impuestos locales retenidos por clientes"
+"cuenta213_07_02","Lodging tax collected","213.07.02","liability_current","False","l10n_mx.tag_credit_balance_account","Impuesto sobre hospedaje cobrado"
+"cuenta213_07_03","Lodging tax not collected","213.07.03","liability_current","True","l10n_mx.tag_credit_balance_account","Impuesto sobre hospedaje no cobrado"
+"cuenta216_12","Local withholding taxes","216.12.01","liability_current","False","l10n_mx.tag_credit_balance_account","Impuestos locales retenidos"
