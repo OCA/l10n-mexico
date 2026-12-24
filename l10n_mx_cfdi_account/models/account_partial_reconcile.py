@@ -51,7 +51,9 @@ class AccountPartialReconcile(models.Model):
         res = super().unlink()
 
         if self.env.company.l10n_mx_cfdi_auto:
-            for move in move_line_ids.move_id:
+            # Removing a reconciliation deletes its cash basis entry, so some of
+            # these lines may no longer exist.
+            for move in move_line_ids.exists().move_id:
                 if move.move_type == "entry":
                     for payment in move.payment_ids:
                         related_cfdi = payment.related_cert_ids.filtered_domain(
