@@ -47,3 +47,21 @@ Use this module after the PAC connection, issuers, and series are configured in
 
 If the invoice payment method is PPD, the payment is included in the CFDI lines
 when you register a payment.
+
+## Credit notes and compensations
+
+- A customer credit note is stamped when it is posted, related (TipoRelacion
+  01) to the CFDI set by hand on its **CFDI** tab or, else, to the invoice it
+  reverses. A credit note without either, such as a discount, is stamped when it
+  is fully reconciled, related to the invoices it is applied to.
+- When the balance of a stamped credit note pays a stamped PPD invoice that its
+  CFDI is not related to, a payment complement with payment form 17
+  (compensation) is stamped for that invoice. An invoice the credit note is
+  related to is already lowered by its CFDI, so it gets no compensation.
+
+## For other modules
+
+``account.bank.statement.line._l10n_mx_cfdi_create_payment_cfdi()`` stamps the
+payment complements of the PPD invoices a statement line pays. This module
+doesn't call it: a module that registers payments through statement lines,
+such as one for the point of sale, calls it when they are reconciled.
