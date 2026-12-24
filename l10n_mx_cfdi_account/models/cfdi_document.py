@@ -2,8 +2,13 @@ import base64
 import logging
 import re
 
+from lxml import etree
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.float_utils import json_float_round
+
+from odoo.addons.l10n_mx_cfdi.services.cfdi_normalize import decode_binary_field
 
 _logger = logging.getLogger(__name__)
 
@@ -150,6 +155,56 @@ class Document(models.Model):
 
         vals["serie"] = serie
         vals["folio"] = folio
+
+    def _l10n_mx_cfdi_get_stamped_taxes(self):
+        """Taxes of the stamped XML, or ``None`` if there is no XML to read.
+
+        They are added up from the concepts, since the withholdings in the
+        totals of the CFDI have neither base nor rate. The result has the same
+        format as the ``taxes`` of ``account.move``'s
+        ``_l10n_mx_cfdi_get_tax_details()``.
+        """
+        self.ensure_one()
+        if not self.xml_file:
+            return None
+        try:
+            root = etree.fromstring(decode_binary_field(self.xml_file))
+        except etree.XMLSyntaxError:
+            _logger.warning("The XML of the CFDI %s cannot be read", self.display_name)
+            return None
+        concepts = root.findall("./{*}Conceptos/{*}Concepto")
+        if not concepts:
+            return None
+        names = {"001": "ISR", "002": "IVA", "003": "IEPS"}
+        taxes = {}
+        for concept in concepts:
+            for path, is_retention in (
+                ("./{*}Impuestos/{*}Traslados/{*}Traslado", False),
+                ("./{*}Impuestos/{*}Retenciones/{*}Retencion", True),
+            ):
+                for node in concept.findall(path):
+                    key = (
+                        names.get(node.get("Impuesto"), node.get("Impuesto")),
+                        node.get("TipoFactor"),
+                        float(node.get("TasaOCuota") or 0),
+                        is_retention,
+                    )
+                    tax = taxes.setdefault(
+                        key,
+                        {
+                            "Name": key[0],
+                            "Factor": key[1],
+                            "Rate": key[2],
+                            "IsRetention": is_retention,
+                            "Base": 0.0,
+                            "Total": 0.0,
+                        },
+                    )
+                    for field, attribute in (("Base", "Base"), ("Total", "Importe")):
+                        tax[field] = json_float_round(
+                            tax[field] + float(node.get(attribute) or 0), 6
+                        )
+        return list(taxes.values())
 
     def action_check_status(self):
         self.ensure_one()

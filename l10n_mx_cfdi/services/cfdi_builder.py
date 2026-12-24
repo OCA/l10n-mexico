@@ -41,19 +41,31 @@ def tax_code_from_name(name: str) -> str:
 
 
 def build_concepto_impuestos(taxes: list[dict] | None):
+    """Build the Impuestos node of a Concepto.
+
+    Each tax may set ``Factor`` (SAT TipoFactor): ``Tasa`` (default), ``Cuota``
+    or ``Exento``. Exempt transfers carry neither TasaOCuota nor Importe.
+    """
     if not taxes:
         return None
     traslados = []
     retenciones = []
     for tax in taxes:
+        factor = tax.get("Factor") or "Tasa"
+        if factor not in ("Tasa", "Cuota", "Exento"):
+            raise ValueError(f"Invalid TipoFactor {factor!r} for {tax.get('Name')}.")
         payload = {
             "impuesto": tax_code_from_name(tax.get("Name")),
-            "tipo_factor": "Tasa",
-            "tasa_o_cuota": _dec_tasa(tax.get("Rate")),
+            "tipo_factor": factor,
             "base": _dec(tax.get("Base")),
-            "importe": _dec(tax.get("Total")),
         }
+        if factor != "Exento":
+            payload["tasa_o_cuota"] = _dec_tasa(tax.get("Rate"))
+            payload["importe"] = _dec(tax.get("Total"))
         if tax.get("IsRetention"):
+            if factor == "Exento":
+                # The SAT requires TasaOCuota and Importe on every retention.
+                raise ValueError(f"Retention {tax.get('Name')} cannot be Exento.")
             retenciones.append(cfdi40.Retencion(**payload))
         else:
             traslados.append(cfdi40.Traslado(**payload))

@@ -34,13 +34,13 @@ Mexico - CFDI - Account
 
 This module provides electronic invoicing for Mexico:
 
-- Generation of electronic invoices compliant with the CFDI 4.0
-  standard.
-- Customization of fiscal documents according to user needs.
-- Centralized management of electronic invoices within Odoo.
-- Tracking and recording of issued and received fiscal documents.
-- Optionally blocks signing a customer invoice or credit note when the
-  receiver RFC is on SAT list 69-B (Presunto or Definitivo).
+-  Generation of electronic invoices compliant with the CFDI 4.0
+   standard.
+-  Customization of fiscal documents according to user needs.
+-  Centralized management of electronic invoices within Odoo.
+-  Tracking and recording of issued and received fiscal documents.
+-  Optionally blocks signing a customer invoice or credit note when the
+   receiver RFC is on SAT list 69-B (Presunto or Definitivo).
 
 **Table of contents**
 
@@ -71,10 +71,10 @@ Customers
 
 3. On the **CFDI** tab, set:
 
-   - Fiscal regime
-   - Default CFDI usage
-   - Default payment method
-   - Default payment form
+   -  Fiscal regime
+   -  Default CFDI usage
+   -  Default payment method
+   -  Default payment form
 
 Products
 --------
@@ -109,8 +109,8 @@ Invoices
 Import CFDI
 ~~~~~~~~~~~
 
-- Attach the vendor bill XML file in the chatter.
-- Click the **Load from file** button.
+-  Attach the vendor bill XML file in the chatter.
+-  Click the **Load from file** button.
 
 Payments
 --------
@@ -121,8 +121,25 @@ CFDI lines when you register a payment.
 Known issues / Roadmap
 ======================
 
-- Cancel CFDI Documents
-- Credit Notes
+-  Cancel CFDI Documents
+-  Credit Notes
+
+Changelog
+=========
+
+19.0.2.0.0
+----------
+
+-  The amounts and taxes of the CFDI come from the tax engine Odoo uses
+   to post the invoice, so the CFDI total is the one of the invoice. It
+   can change by cents in companies that round the taxes globally, and
+   in prices with taxes included and a discount.
+-  The taxes of the payment complement come from the stamped invoice.
+-  The SAT tax is taken only from the *SAT Tax Type* of the tax, no
+   longer from its name. The upgrade sets it in the taxes that were
+   recognized as ISR or IEPS by their name, and logs each one. A tax
+   without a type, or a local one, raises an error when the CFDI is
+   generated instead of being sent as IVA.
 
 Bug Tracker
 ===========
@@ -145,11 +162,11 @@ Authors
 Contributors
 ------------
 
-- Alexis López Zubieta <alexis.lopez@augetec.com>
-- Cristhiane Guadalupe Rangel Ferrusca
-  <cristhiane.rangel@graymatterlogic.com>
-- Maxime Chambreuil <maxime.chambreuil@graymatterlogic.com>
-- Rodolfo Contreras Cerda <rodolfo@contreras.mx>
+-  Alexis López Zubieta <alexis.lopez@augetec.com>
+-  Cristhiane Guadalupe Rangel Ferrusca
+   <cristhiane.rangel@graymatterlogic.com>
+-  Maxime Chambreuil <maxime.chambreuil@graymatterlogic.com>
+-  Rodolfo Contreras Cerda <rodolfo@contreras.mx>
 
 Maintainers
 -----------
