@@ -333,6 +333,22 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertIn("belongs to", str(err.exception))
         self.assertEqual(invoice.state, "draft")
 
+    def test_stamp_refuses_issuer_of_another_company(self):
+        """ "Generar CFDI" checks it too, also on a document posted without a CFDI."""
+        _company, issuer, _journal = self._create_other_company_with_issuer()
+        invoice = self._create_cfdi_invoice(cfdi_required=False)
+        invoice.issuer_id = issuer
+        self._post_cfdi_invoice(invoice)
+        with (
+            patch.object(
+                type(self.service), "create_cfdi", return_value=ACTIVE_CFDI_RESPONSE
+            ) as stamped,
+            self.assertRaises(UserError) as err,
+        ):
+            invoice.create_invoice_cfdi()
+        stamped.assert_not_called()
+        self.assertIn("belongs to", str(err.exception))
+
     def test_post_accepts_issuer_without_company(self):
         self.issuer.company_id = False
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
