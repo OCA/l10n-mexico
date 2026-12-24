@@ -8,7 +8,7 @@ from satcfdi.create.cfd import cfdi40
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools.float_utils import json_float_round
+from odoo.tools.float_utils import float_round, json_float_round
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_builder
 
@@ -701,6 +701,134 @@ class AccountMove(models.Model):
                 }
             )
         return taxes
+
+    def _l10n_mx_cfdi_get_tax_details(self):
+        """CFDI amounts and SAT taxes of the invoice, as Odoo posted them.
+
+        They come from the tax engine used for the journal entry, already
+        rounded per line or globally, so the CFDI adds up to the invoice.
+
+        :return: a dict with
+
+          * ``lines``: for each product line id, ``UnitPrice``, ``Subtotal``
+            (Importe), ``Discount``, ``Base`` (Importe - Descuento) and
+            ``Taxes``
+          * ``taxes``: the taxes of the whole invoice
+
+          Taxes are grouped by SAT tax (``Name``), ``Factor``, ``Rate`` and
+          ``IsRetention``, with their ``Base`` and ``Total``, always positive.
+        """
+        self.ensure_one()
+        AccountTax = self.env["account.tax"]
+        base_lines, _tax_lines = self._get_rounded_base_and_tax_lines()
+        # Only product lines are concepts of the CFDI
+        base_lines = [
+            base_line
+            for base_line in base_lines
+            if base_line["record"].display_type == "product"
+        ]
+        lines = {}
+        total_taxes = {}
+        for base_line, values_by_tax in AccountTax._aggregate_base_lines_tax_details(
+            base_lines, self._l10n_mx_cfdi_tax_grouping_key
+        ):
+            taxes = []
+            for key, values in values_by_tax.items():
+                if not key:
+                    continue
+                if key["Factor"] == "Cuota":
+                    # The rate is an amount per unit
+                    base = json_float_round(base_line["quantity"], 6)
+                else:
+                    base = json_float_round(
+                        values["base_amount_currency"], self.currency_id.decimal_places
+                    )
+                total = json_float_round(
+                    abs(values["tax_amount_currency"]), self.currency_id.decimal_places
+                )
+                taxes.append({**key, "Base": base, "Total": total})
+                total_tax = total_taxes.setdefault(
+                    key, {**key, "Base": 0.0, "Total": 0.0}
+                )
+                total_tax["Base"] = json_float_round(total_tax["Base"] + base, 6)
+                total_tax["Total"] = json_float_round(total_tax["Total"] + total, 6)
+            lines[base_line["record"].id] = {
+                **self._l10n_mx_cfdi_get_concept_amounts(base_line),
+                "Taxes": taxes,
+            }
+        return {"lines": lines, "taxes": list(total_taxes.values())}
+
+    @api.model
+    def _l10n_mx_cfdi_tax_grouping_key(self, base_line, tax_data):
+        """SAT identity of a tax: two taxes with the same key are one node."""
+        if not tax_data:
+            return None
+        tax = tax_data["tax"]
+        factor = tax.extract_l10n_mx_factor_type()
+        rate = abs(tax.amount)
+        if tax.amount_type != "fixed":
+            rate /= 100
+        return {
+            "Name": tax.extract_l10n_mx_tax_code(),
+            "Factor": factor,
+            "Rate": 0.0 if factor == "Exento" else json_float_round(rate, 6),
+            "IsRetention": tax.extract_is_retention(),
+        }
+
+    def _l10n_mx_cfdi_get_concept_amounts(self, base_line):
+        """ValorUnitario, Importe and Descuento of a concept.
+
+        The amounts are computed from the base of the line, so that
+        ``Importe - Descuento`` is always the base of its taxes, and Importe is
+        ``Cantidad x ValorUnitario`` with up to 6 decimals in ValorUnitario.
+        """
+        currency = self.currency_id
+        quantity = base_line["quantity"] or 1.0
+        tax_details = base_line["tax_details"]
+        base = currency.round(
+            tax_details["total_excluded_currency"]
+            + tax_details["delta_total_excluded_currency"]
+        )
+        # Same line without the discount, also without the taxes in its price
+        gross_line = {
+            **base_line,
+            "price_unit": base_line["record"].price_unit,
+            "discount": 0.0,
+        }
+        self.env["account.tax"]._add_tax_details_in_base_line(
+            gross_line, self.company_id
+        )
+        gross = gross_line["tax_details"]["raw_total_excluded_currency"]
+        digits = currency.decimal_places
+
+        def get_subtotal(unit_price):
+            # satcfdi computes Importe this way (half to even)
+            return float(
+                round(Decimal(str(unit_price)) * Decimal(str(quantity)), digits)
+            )
+
+        unit_price = float_round(gross / quantity, precision_digits=6)
+        subtotal = get_subtotal(unit_price)
+        has_discount = (
+            base_line["record"].discount
+            or base_line["price_unit"] != base_line["record"].price_unit
+        )
+        if not has_discount or currency.compare_amounts(subtotal, base) < 0:
+            # Without a discount, Importe is the base. They can differ by the
+            # cents of a global rounding.
+            for rounding_method in ("HALF-UP", "UP"):
+                if currency.compare_amounts(subtotal, base) == 0:
+                    break
+                unit_price = float_round(
+                    base / quantity, precision_digits=6, rounding_method=rounding_method
+                )
+                subtotal = get_subtotal(unit_price)
+        return {
+            "UnitPrice": json_float_round(unit_price, 6),
+            "Subtotal": json_float_round(subtotal, digits),
+            "Discount": json_float_round(subtotal - base, digits),
+            "Base": json_float_round(base, digits),
+        }
 
     def prepare_invoice_cfdi_total_taxes(self):
         self.ensure_one()
