@@ -72,9 +72,11 @@
         <span class="text-nowrap" t-field="line.price_unit" position="replace">
             <span
                 class="text-nowrap"
+                t-if="cfdi and line.cfdi_price_unit"
                 t-field="line.cfdi_price_unit"
                 string="Precio Unitario"
             />
+            <span class="text-nowrap" t-else="" t-field="line.price_unit" />
         </span>
 
         <!-- play cfdi payment data -->
