@@ -192,22 +192,28 @@ class AccountPayment(models.Model):
 
             previous_balance, amount_paid = self._cfdi_docto_imp_amounts(invoice)
 
-            tax_data = self._compute_taxes(amount_paid, invoice)
+            tax_data = self._compute_taxes(
+                amount_paid,
+                invoice,
+                paid_before=invoice.amount_total - previous_balance,
+            )
             impuestos_dr = None
             if tax_data:
                 objeto_imp = "02"
                 traslados = []
                 retenciones = []
                 for tax in tax_data:
+                    factor = tax.get("Factor") or "Tasa"
                     payload = {
                         "base_dr": self._cfdi_amount(tax["Base"], invoice.currency_id),
                         "impuesto_dr": cfdi_builder.tax_code_from_name(tax["Name"]),
-                        "tipo_factor_dr": "Tasa",
-                        "tasa_o_cuota_dr": cfdi_builder._dec_tasa(tax["Rate"]),
-                        "importe_dr": self._cfdi_amount(
-                            tax["Total"], invoice.currency_id
-                        ),
+                        "tipo_factor_dr": factor,
                     }
+                    if factor != "Exento":
+                        payload["tasa_o_cuota_dr"] = cfdi_builder._dec_tasa(tax["Rate"])
+                        payload["importe_dr"] = self._cfdi_amount(
+                            tax["Total"], invoice.currency_id
+                        )
                     if tax["IsRetention"]:
                         retenciones.append(pago20.RetencionDR(**payload))
                     else:
@@ -407,27 +413,47 @@ class AccountPayment(models.Model):
         # SAT allows up to 10 decimal places for EquivalenciaDR.
         return Decimal(str(rate)).quantize(Decimal("0.0000000001"))
 
-    def _compute_taxes(self, amount_paid, invoice):
-        total_taxes = invoice.prepare_invoice_cfdi_total_taxes()
-        payment_taxes = []
+    def _compute_taxes(self, amount_paid, invoice, paid_before=0.0):
+        """Taxes (ImpuestosDR) for the share of ``invoice`` paid.
 
-        if not total_taxes:
-            return payment_taxes
+        The taxes come from the invoice concepts, the same data used to stamp
+        the invoice, grouped by SAT tax, factor, rate and transfer or
+        withholding, and scaled by the paid share of the invoice total.
 
-        total_rate = sum(float(tax["Rate"] + 1) for tax in total_taxes)
-        base = amount_paid / total_rate
-        for tax in total_taxes:
-            payment_taxes.append(
-                {
-                    "Name": tax["Name"],
-                    "Rate": tax["Rate"],
-                    "IsRetention": tax["IsRetention"],
-                    "Base": json_float_round(base, 2),
-                    "Total": json_float_round(base * float(tax["Rate"]), 2),
-                }
+        Each amount is the rounded share paid so far, including this payment,
+        minus the rounded share paid before it, so the payments of an invoice
+        add up exactly to its taxes.
+        """
+        grouped = {}
+        for line in invoice.line_ids.filtered("product_id"):
+            for tax in line._gater_cfdi_item_data().get("Taxes") or []:
+                key = (
+                    tax["Name"],
+                    tax.get("Factor") or "Tasa",
+                    tax["Rate"],
+                    tax["IsRetention"],
+                )
+                group = grouped.setdefault(key, dict(tax, Base=0.0, Total=0.0))
+                group["Base"] += tax["Base"]
+                group["Total"] += tax["Total"]
+
+        if not grouped or not invoice.amount_total:
+            return []
+
+        ratio_before = paid_before / invoice.amount_total
+        ratio_after = (paid_before + amount_paid) / invoice.amount_total
+
+        def paid_share(amount):
+            return json_float_round(
+                json_float_round(amount * ratio_after, 2)
+                - json_float_round(amount * ratio_before, 2),
+                2,
             )
 
-        return payment_taxes
+        return [
+            dict(tax, Base=paid_share(tax["Base"]), Total=paid_share(tax["Total"]))
+            for tax in grouped.values()
+        ]
 
     def cancel_payment_cfdi(self):
         self.ensure_one()

@@ -67,6 +67,86 @@ class TestAccountMoveLine(CFDIAccountTestCommon):
         self.assertEqual(item["TaxObject"], "02")
         self.assertTrue(item["Taxes"][0]["IsRetention"])
 
+    def test_compute_cfdi_fields_with_l10n_mx_chart_taxes(self):
+        """IVA plus the stock IVA and ISR withholdings of the l10n_mx chart."""
+        group = self.tax_sale_a.tax_group_id
+
+        def tax(name, amount, tax_type):
+            return self.env["account.tax"].create(
+                {
+                    "name": name,
+                    "amount": amount,
+                    "amount_type": "percent",
+                    "type_tax_use": "sale",
+                    "tax_group_id": group.id,
+                    "l10n_mx_tax_type": tax_type,
+                    "l10n_mx_factor_type": "Tasa",
+                }
+            )
+
+        taxes = (
+            tax("16%", 16.0, "iva")
+            | tax("10.67% WH", -10.666666666667, "iva")
+            | tax("10% WH I S", -10.0, "isr")
+        )
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "quantity": 1,
+                        "price_unit": 1000.0,
+                        "tax_ids": [(6, 0, taxes.ids)],
+                    },
+                )
+            ]
+        )
+        item = invoice.invoice_line_ids[0]._gater_cfdi_item_data()
+        got = sorted(
+            (t["Name"], t["IsRetention"], t["Factor"], t["Rate"], t["Total"])
+            for t in item["Taxes"]
+        )
+        self.assertEqual(
+            got,
+            [
+                ("ISR", True, "Tasa", 0.1, 100.0),
+                ("IVA", False, "Tasa", 0.16, 160.0),
+                ("IVA", True, "Tasa", 0.106667, 106.67),
+            ],
+        )
+
+    def test_compute_cfdi_fields_with_exempt_tax(self):
+        exempt = self.env["account.tax"].create(
+            {
+                "name": "Exento",
+                "amount": 0.0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": self.tax_sale_a.tax_group_id.id,
+                "l10n_mx_factor_type": "Exento",
+            }
+        )
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "quantity": 1,
+                        "price_unit": 100.0,
+                        "tax_ids": [(6, 0, exempt.ids)],
+                    },
+                )
+            ]
+        )
+        item = invoice.invoice_line_ids[0]._gater_cfdi_item_data()
+        self.assertEqual(item["TaxObject"], "02")
+        self.assertEqual(item["Taxes"][0]["Factor"], "Exento")
+        self.assertEqual(item["Taxes"][0]["Base"], 100.0)
+
     def test_compute_cfdi_fields_with_price_include_tax(self):
         included_tax = self.env["account.tax"].create(
             {
