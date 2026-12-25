@@ -36,9 +36,9 @@
                         t-att-unidad="move_line.product_uom_id.name"
                         t-att-cantidad="move_line.quantity"
                         t-att-precioSinIva="move_line.price_unit"
-                        t-att-precioConIva="round(move_line.price_unit * 1.16)"
+                        t-att-precioConIva="move_line._l10n_mx_addenda_mabe_with_iva(move_line.price_unit, 1)"
                         t-att-importeSinIva="move_line.price_subtotal"
-                        t-att-importeConIva="round(move_line.price_subtotal * 1.16)"
+                        t-att-importeConIva="move_line._l10n_mx_addenda_mabe_with_iva(move_line.price_unit * (1 - move_line.discount / 100), move_line.quantity)"
                     />
                     <t t-set="i" t-value="i+1" />
                 </t>
@@ -46,7 +46,13 @@
             <mabe:Descuentos tipo="CARGO" descripcion="NA" importe="0.00" />
             <mabe:Subtotal t-att-importe="record.amount_untaxed" />
             <mabe:Traslados>
-                <mabe:Traslado tipo="IVA" tasa="16" t-att-importe="record.amount_tax" />
+                <t t-foreach="record._l10n_mx_addenda_mabe_iva()" t-as="iva">
+                    <mabe:Traslado
+                        tipo="IVA"
+                        t-att-tasa="iva[0]"
+                        t-att-importe="iva[1]"
+                    />
+                </t>
             </mabe:Traslados>
             <mabe:Retenciones>
                 <mabe:Retencion tipo="NA" tasa="0.00" importe="0.00" />
