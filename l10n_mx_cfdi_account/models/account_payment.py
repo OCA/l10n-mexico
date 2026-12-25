@@ -119,14 +119,11 @@ class AccountPayment(models.Model):
                 "FiscalRegime": receiver.tax_regime.code,
                 "TaxZipCode": receiver.zip,
             }
-            global_information = None
+            fecha = self.move_id._format_cfdi_date_str(self.date)
+            # No InformacionGlobal: it belongs to the global Ingreso CFDI,
+            # not to a payment complement. The generic RFC keeps the
+            # receiver's tax regime 616 and the issuer's zip code.
             if receiver.vat == "XAXX010101000":
-                currentDateTime = datetime.now()
-                global_information = {
-                    "Periodicity": "01",
-                    "Months": str(currentDateTime.month).rjust(2, "0"),
-                    "Year": currentDateTime.year,
-                }
                 receiver_data["TaxZipCode"] = issuer.zip
                 receiver_data["FiscalRegime"] = "616"
 
@@ -141,8 +138,7 @@ class AccountPayment(models.Model):
                 moneda="XXX",
                 serie=payment_cfdi.serie,
                 folio=payment_cfdi.folio,
-                fecha=self.move_id._format_cfdi_date_str(self.date),
-                informacion_global=global_information,
+                fecha=fecha,
                 complemento=payment_complement,
                 exportacion="01",
             )
