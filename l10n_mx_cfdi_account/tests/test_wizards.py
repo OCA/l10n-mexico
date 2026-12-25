@@ -226,6 +226,17 @@ class TestGenericInvoiceCreateWizard(CFDIAccountTestCommon):
             wizard.create_cfdi()
         self.assertTrue(invoice.related_cert_ids)
 
+    def test_create_cfdi_with_local_taxes(self):
+        """Local taxes are not supported in a global invoice."""
+        tax = self.tax_sale_a.copy({"name": "Cedular", "amount": -2.5})
+        tax.l10n_mx_tax_type = "local"
+        invoice = self._create_cfdi_invoice()
+        invoice.invoice_line_ids.tax_ids = tax
+        self._post_cfdi_invoice(invoice)
+        wizard = self._create_wizard(invoice)
+        with self.assertRaises(ValidationError):
+            wizard.create_cfdi()
+
     def test_compute_fiscal_regime_default(self):
         wizard = self.env["l10n_mx_cfdi_account.generic_invoice_create"].new(
             {

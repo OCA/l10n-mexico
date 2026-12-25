@@ -1,3 +1,5 @@
+from lxml import etree
+
 from odoo.fields import Command
 
 from .common import CFDIAccountTestCommon
@@ -208,4 +210,124 @@ class TestTaxDetails(CFDIAccountTestCommon):
                 ("IVA", "Tasa", 0.16, False): (100.0, 16.0),
                 ("IVA", "Tasa", 0.106667, True): (100.0, 10.67),
             },
+        )
+
+    def _local_taxes(self):
+        cedular = self._tax(
+            "RET CED",
+            -2.5,
+            invoice_label="Cedular Guanajuato",
+            l10n_mx_tax_type="local",
+        )
+        lodging = self._tax(
+            "ISH 4%", 4.0, invoice_label="ISH", l10n_mx_tax_type="local"
+        )
+        return cedular, lodging
+
+    def test_local_taxes(self):
+        """Local taxes go in their complement and count in the CFDI total."""
+        iva = self._tax("IVA 16%", 16.0)
+        isr = self._tax("10% WH", -10.0, l10n_mx_tax_type="isr")
+        cedular, lodging = self._local_taxes()
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[
+                self._line(1000.0, iva | isr | cedular),
+                self._line(333.33, iva | cedular | lodging),
+            ]
+        )
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(float(cfdi["Total"]), invoice.amount_total)
+        for concept in cfdi["Conceptos"]:
+            taxes = concept["Impuestos"]
+            self.assertEqual(len(taxes["Traslados"]), 1)
+            self.assertLessEqual(len(taxes.get("Retenciones") or []), 1)
+        root = etree.fromstring(cfdi.xml_bytes())
+        local = root.find("./{*}Complemento/{*}ImpuestosLocales")
+        self.assertEqual(
+            dict(local.attrib),
+            {
+                "version": "1.0",
+                "TotaldeRetenciones": "33.33",
+                "TotaldeTraslados": "13.33",
+            },
+        )
+        self.assertEqual(
+            [dict(node.attrib) for node in local],
+            [
+                {
+                    "ImpLocRetenido": "Cedular Guanajuato",
+                    "TasadeRetencion": "2.50",
+                    "Importe": "33.33",
+                },
+                {
+                    "ImpLocTrasladado": "ISH",
+                    "TasadeTraslado": "4.00",
+                    "Importe": "13.33",
+                },
+            ],
+        )
+
+    def test_only_local_taxes(self):
+        """A concept with only local taxes has no federal tax object."""
+        cedular, _lodging = self._local_taxes()
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[self._line(1000.0, cedular)]
+        )
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(cfdi["Conceptos"][0]["ObjetoImp"], "01")
+        self.assertEqual(float(cfdi["Total"]), 975.0)
+
+    def test_two_withheld_local_taxes(self):
+        works = self._tax("5 al millar", -0.5, l10n_mx_tax_type="local")
+        training = self._tax("2 al millar", -0.2, l10n_mx_tax_type="local")
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[self._line(1000.0, works | training)]
+        )
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(float(cfdi["Total"]), 993.0)
+        root = etree.fromstring(cfdi.xml_bytes())
+        nodes = root.findall("./{*}Complemento/{*}ImpuestosLocales/*")
+        self.assertEqual(
+            [
+                (node.get("ImpLocRetenido"), node.get("TasadeRetencion"))
+                for node in nodes
+            ],
+            [("5 al millar", "0.50"), ("2 al millar", "0.20")],
+        )
+        # The CFDI is read again after sealing it
+        self.assertEqual(cfdi.process().cadena_original(), cfdi.cadena_original())
+        self.assertEqual(cfdi.process().xml_bytes(), cfdi.xml_bytes())
+
+    def test_get_local_taxes(self):
+        cedular, _lodging = self._local_taxes()
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[self._line(1000.0, cedular)]
+        )
+        self.assertEqual(
+            invoice._l10n_mx_cfdi_get_local_taxes(),
+            [
+                {
+                    "Name": "Cedular Guanajuato",
+                    "Factor": "Local",
+                    "Rate": 2.5,
+                    "IsRetention": True,
+                    "Base": 1000.0,
+                    "Total": 25.0,
+                }
+            ],
+        )
+
+    def test_payment_without_local_taxes(self):
+        """The payment complement only has the federal taxes."""
+        iva = self._tax("IVA 16%", 16.0)
+        cedular, _lodging = self._local_taxes()
+        invoice = self._create_cfdi_invoice(
+            invoice_line_ids=[self._line(1000.0, iva | cedular)]
+        )
+        taxes = self.env["account.payment"]._compute_taxes(
+            invoice.amount_total, invoice
+        )
+        self.assertEqual(
+            [(tax["Name"], tax["Base"], tax["Total"]) for tax in taxes],
+            [("IVA", 1000.0, 160.0)],
         )

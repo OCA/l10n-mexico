@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from satcfdi.create.cfd import cfdi40
+from satcfdi.create.cfd import cfdi40, implocal10
 
 # SAT c_TasaOCuota values are expressed with 6 decimal places (e.g. 0.160000).
 _TASA_QUANT = Decimal("0.000001")
@@ -99,6 +99,36 @@ def build_concepto_from_item(item: dict) -> cfdi40.Concepto:
     return cfdi40.Concepto(**kwargs)
 
 
+def build_impuestos_locales(taxes: list[dict] | None):
+    """Build the ImpuestosLocales complement (state and municipal taxes).
+
+    Each tax has ``Name``, ``Rate`` (a percentage, 2.5 for 2.5%), ``Total`` and
+    ``IsRetention``.
+    """
+    if not taxes:
+        return None
+    totals = {True: Decimal("0"), False: Decimal("0")}
+    retenciones = []
+    traslados = []
+    for tax in taxes:
+        rate, total = (
+            _dec(tax[key]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            for key in ("Rate", "Total")
+        )
+        is_retention = bool(tax.get("IsRetention"))
+        totals[is_retention] += total
+        if is_retention:
+            retenciones.append(implocal10.RetencionesLocales(tax["Name"], rate, total))
+        else:
+            traslados.append(implocal10.TrasladosLocales(tax["Name"], rate, total))
+    return implocal10.ImpuestosLocales(
+        total_de_retenciones=totals[True],
+        total_de_traslados=totals[False],
+        retenciones_locales=retenciones or None,
+        traslados_locales=traslados or None,
+    )
+
+
 def build_receptor(receiver: dict) -> cfdi40.Receptor:
     return cfdi40.Receptor(
         rfc=receiver["Rfc"],
@@ -145,7 +175,11 @@ def build_comprobante(
     cfdi_relacionados=None,
     complemento=None,
     exportacion: str | None = "01",
+    impuestos_locales: list[dict] | None = None,
 ) -> cfdi40.Comprobante:
+    locales = build_impuestos_locales(impuestos_locales)
+    if locales is not None:
+        complemento = [complemento, locales] if complemento is not None else locales
     kwargs = {
         "emisor": build_emisor(issuer),
         "lugar_expedicion": lugar_expedicion,
@@ -171,4 +205,8 @@ def build_comprobante(
     cfdi = cfdi40.Comprobante(**kwargs)
     if exportacion is None:
         cfdi.pop("Exportacion", None)
+    if locales is not None:
+        # Total includes the local taxes (Anexo 20), but satcfdi only adds the
+        # federal ones.
+        cfdi["Total"] += locales["TotaldeTraslados"] - locales["TotaldeRetenciones"]
     return cfdi

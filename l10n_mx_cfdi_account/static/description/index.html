@@ -504,8 +504,11 @@ in prices with taxes included and a discount.</li>
 <li>The SAT tax is taken only from the <em>SAT Tax Type</em> of the tax, no
 longer from its name. The upgrade sets it in the taxes that were
 recognized as ISR or IEPS by their name, and logs each one. A tax
-without a type, or a local one, raises an error when the CFDI is
-generated instead of being sent as IVA.</li>
+without a type raises an error when the CFDI is generated instead of
+being sent as IVA.</li>
+<li>Taxes with the <em>Local</em> type (state withholdings such as the <em>impuesto
+cedular</em>, or the lodging tax) go in the <em>Impuestos Locales</em>
+complement, with the label of the tax on invoices as their name.</li>
 </ul>
 </div>
 </div>

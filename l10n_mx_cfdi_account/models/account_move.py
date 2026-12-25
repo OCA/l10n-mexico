@@ -475,6 +475,7 @@ class AccountMove(models.Model):
             issuer=self.issuer_id,
             receiver=receiver,
             conceptos=self.gather_invoice_cfdi_items_data(),
+            impuestos_locales=self._l10n_mx_cfdi_get_local_taxes(),
             tipo_de_comprobante="I",
             lugar_expedicion=self.issuer_id.zip,
             moneda=moneda,
@@ -692,9 +693,12 @@ class AccountMove(models.Model):
           * ``lines``: for each product line id, ``UnitPrice``, ``Subtotal``
             (Importe), ``Discount``, ``Base`` (Importe - Descuento) and
             ``Taxes``
-          * ``taxes``: the taxes of the whole invoice
+          * ``taxes``: the federal taxes of the whole invoice
+          * ``local_taxes``: the state and municipal taxes of the whole
+            invoice, which are not in the concepts. Their ``Rate`` is a
+            percentage.
 
-          Taxes are grouped by SAT tax (``Name``), ``Factor``, ``Rate`` and
+          Federal taxes are grouped by SAT tax (``Name``), ``Factor``, ``Rate`` and
           ``IsRetention``, with their ``Base`` and ``Total``, always positive.
         """
         self.ensure_one()
@@ -708,12 +712,25 @@ class AccountMove(models.Model):
         ]
         lines = {}
         total_taxes = {}
+        local_taxes = {}
         for base_line, values_by_tax in AccountTax._aggregate_base_lines_tax_details(
             base_lines, self._l10n_mx_cfdi_tax_grouping_key
         ):
             taxes = []
             for key, values in values_by_tax.items():
                 if not key:
+                    continue
+                if key["Factor"] == "Local":
+                    local_tax = local_taxes.setdefault(
+                        key, {**key, "Base": 0.0, "Total": 0.0}
+                    )
+                    for field, amount in (
+                        ("Base", values["base_amount_currency"]),
+                        ("Total", abs(values["tax_amount_currency"])),
+                    ):
+                        local_tax[field] = json_float_round(
+                            local_tax[field] + amount, self.currency_id.decimal_places
+                        )
                     continue
                 if key["Factor"] == "Cuota":
                     # The rate is an amount per unit
@@ -735,7 +752,16 @@ class AccountMove(models.Model):
                 **self._l10n_mx_cfdi_get_concept_amounts(base_line),
                 "Taxes": taxes,
             }
-        return {"lines": lines, "taxes": list(total_taxes.values())}
+        return {
+            "lines": lines,
+            "taxes": list(total_taxes.values()),
+            "local_taxes": list(local_taxes.values()),
+        }
+
+    def _l10n_mx_cfdi_get_local_taxes(self):
+        """Taxes for the ImpuestosLocales complement."""
+        self.ensure_one()
+        return self._l10n_mx_cfdi_get_tax_details()["local_taxes"]
 
     @api.model
     def _l10n_mx_cfdi_tax_grouping_key(self, base_line, tax_data):
@@ -743,6 +769,13 @@ class AccountMove(models.Model):
         if not tax_data:
             return None
         tax = tax_data["tax"]
+        if tax.l10n_mx_tax_type == "local":
+            return {
+                "Name": tax.invoice_label or tax.name,
+                "Factor": "Local",
+                "Rate": json_float_round(abs(tax.amount), 2),
+                "IsRetention": tax.extract_is_retention(),
+            }
         factor = tax.extract_l10n_mx_factor_type()
         rate = abs(tax.amount)
         if tax.amount_type != "fixed":
@@ -924,6 +957,7 @@ class AccountMove(models.Model):
                 issuer=refund.issuer_id,
                 receiver=receiver,
                 conceptos=items_data,
+                impuestos_locales=refund._l10n_mx_cfdi_get_local_taxes(),
                 tipo_de_comprobante="E",
                 lugar_expedicion=refund.issuer_id.zip,
                 moneda=moneda,
