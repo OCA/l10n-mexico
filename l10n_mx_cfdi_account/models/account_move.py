@@ -65,7 +65,10 @@ class AccountMove(models.Model):
     cfdi_required = fields.Boolean(string="Requiere CFDI", default=False)
 
     issuer_id = fields.Many2one(
-        "l10n_mx_cfdi.issuer", string="Emisor", domain=[("registered", "=", True)]
+        "l10n_mx_cfdi.issuer",
+        string="Emisor",
+        domain="[('registered', '=', True), '|', ('company_id', '=', False), "
+        "('company_id', '=', company_id)]",
     )
     receiver_id = fields.Many2one("res.partner", string="Receptor", readonly=True)
 
@@ -124,12 +127,63 @@ class AccountMove(models.Model):
             self.payment_method_id = self.partner_id.payment_method_id
             self.payment_form_id = self.partner_id.payment_form_id
 
-        # set issuer if there is only one choice
-        issuers = self.env["l10n_mx_cfdi.issuer"].search([("registered", "=", True)])
-        if len(issuers) == 1:
-            defaults_dict["issuer_id"] = issuers[0].id
+        # Prefer the only registered issuer of the move's company: a user with
+        # several companies sees several issuers. Fall back to the only one.
+        company = (
+            self.env["res.company"].browse(defaults_dict.get("company_id"))
+            or self.env.company
+        )
+        issuer = self._l10n_mx_cfdi_company_issuer(company)
+        if not issuer:
+            issuers = self.env["l10n_mx_cfdi.issuer"].search(
+                [("registered", "=", True)]
+            )
+            issuer = issuers if len(issuers) == 1 else issuer
+        if issuer:
+            defaults_dict["issuer_id"] = issuer.id
 
         return defaults_dict
+
+    @api.model
+    def _l10n_mx_cfdi_company_issuer(self, company):
+        """Return the registered issuer of ``company`` when it is the only one."""
+        issuers = self.env["l10n_mx_cfdi.issuer"].search(
+            [("registered", "=", True), ("company_id", "=", company.id)]
+        )
+        return issuers if len(issuers) == 1 else issuers.browse()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Give customer documents the issuer of their own company.
+
+        ``default_get`` only knows the environment company; an invoice created
+        by code for another company (e.g. from a sale order) would get no
+        issuer, or the issuer of the user's current company and its RFC.
+        """
+        moves = super().create(vals_list)
+        for move in moves.filtered(
+            lambda m: m.move_type in ("out_invoice", "out_refund")
+            and m._l10n_mx_cfdi_issuer_of_other_company()
+        ):
+            move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
+        return moves
+
+    def _l10n_mx_cfdi_issuer_of_other_company(self):
+        """Whether the move has no issuer or the issuer of another company.
+
+        An issuer without a company is valid for any company.
+        """
+        self.ensure_one()
+        issuer_company = self.issuer_id.company_id
+        return not self.issuer_id or bool(
+            issuer_company and issuer_company != self.company_id
+        )
+
+    @api.onchange("company_id")
+    def _onchange_company_id_l10n_mx_cfdi_issuer(self):
+        for move in self:
+            if move._l10n_mx_cfdi_issuer_of_other_company():
+                move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
 
     @api.onchange("partner_id")
     def _update_receiver(self):
@@ -198,6 +252,48 @@ class AccountMove(models.Model):
             ):
                 move.create_invoice_cfdi()
 
+        return res
+
+    def _post(self, soft=True):
+        """Refuse to post a customer document with the issuer of another company."""
+        self._l10n_mx_cfdi_check_issuer_company()
+        return super()._post(soft=soft)
+
+    def _l10n_mx_cfdi_check_issuer_company(self, required_only=True):
+        """Refuse to post a customer document with the issuer of another company.
+
+        Its CFDI would carry the RFC of the other company. An issuer without a
+        company is valid for any company. When posting, only documents that
+        require a CFDI are checked; when stamping (``required_only=False``),
+        every one, since "Generar CFDI" also stamps a document that doesn't.
+        """
+        for move in self.filtered(
+            lambda m: m.move_type in ("out_invoice", "out_refund")
+            and (m.cfdi_required or not required_only)
+            and m.issuer_id.company_id
+            and m.issuer_id.company_id != m.company_id
+        ):
+            raise UserError(
+                self.env._(
+                    "The issuer %(issuer)s belongs to %(issuer_company)s, not to "
+                    "%(company)s, the company of %(move)s.",
+                    issuer=move.issuer_id.display_name,
+                    issuer_company=move.issuer_id.company_id.display_name,
+                    company=move.company_id.display_name,
+                    move=move.display_name,
+                )
+            )
+
+    def write(self, vals):
+        """Changing the company of a draft customer document changes its issuer."""
+        res = super().write(vals)
+        if "company_id" in vals:
+            for move in self.filtered(
+                lambda m: m.move_type in ("out_invoice", "out_refund")
+                and m.state == "draft"
+                and m._l10n_mx_cfdi_issuer_of_other_company()
+            ):
+                move.issuer_id = self._l10n_mx_cfdi_company_issuer(move.company_id)
         return res
 
     def _l10n_mx_edi_cfdi_invoice_append_addenda(self, cfdi, addenda):
@@ -333,6 +429,7 @@ class AccountMove(models.Model):
         """
         self.ensure_one()
 
+        self._l10n_mx_cfdi_check_issuer_company(required_only=False)
         self._validate_invoice_cfdi_required_fields()
         self._validate_cfdi_relation_fields()
         self._l10n_mx_cfdi_check_receiver_not_on_sat_blacklist()
@@ -767,6 +864,7 @@ class AccountMove(models.Model):
         with TipoRelacion 01 (credit note).
         """
         for refund in self:
+            refund._l10n_mx_cfdi_check_issuer_company(required_only=False)
             refund._validate_cfdi_relation_fields()
             refund._l10n_mx_cfdi_check_receiver_not_on_sat_blacklist()
             items_data = refund.gather_invoice_cfdi_items_data()
