@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="report_payment_receipt_document_cfdi">
+        <t t-set="o" t-value="o.with_context(lang=lang)" />
+        <t t-set="cfdi" t-value="o.cfdi_document_id" />
+        <t t-set="address">
+            <div style="font-size: 12px;">
+                <t t-call="l10n_mx_cfdi.cfdi_receiver_data" />
+            </div>
+        </t>
+        <t t-call="web.external_layout" o="o" cfdi="cfdi" address="address">
+            <div class="page" style="font-size: 12px;">
+                <h3>Comprobante de Pago
+                    <span t-field="o.name" t-if="not cfdi" />
+                    <span t-field="cfdi.name" t-if="cfdi" />
+                </h3>
+                <div id="informations" class="row mt-2 mb-4 mx-1">
+                    <div
+                        t-if="o.date"
+                        class="col-auto col-3 mw-100 m-0 p-0"
+                        name="invoice_date"
+                    >
+                        <t t-if="o.move_id.move_type == 'out_invoice'">
+                            <strong>Fecha de Factura:</strong>
+                        </t>
+                        <t t-elif="o.move_id.move_type == 'out_refund'">
+                            <strong>Fecha de Nota de Crédito:</strong>
+                        </t>
+                        <t t-elif="o.move_id.move_type == 'out_receipt'">
+                            <strong>Fecha de Recibo:</strong>
+                        </t>
+                        <t t-else="">
+                            <strong>Fecha:</strong>
+                        </t>
+                        <p class="m-0" t-field="o.date" />
+                    </div>
+
+                    <div
+                        t-if="o.move_id.invoice_payment_term_id"
+                        class="col-auto col-3 mw-100"
+                    >
+                        <strong>Plazo de Pago:</strong>
+                        <p name="payment_term">
+                            <span t-field="o.invoice_payment_term_id.name" />
+                        </p>
+                    </div>
+                    <div
+                        t-if="o.payment_form_id"
+                        class="col-auto col-2 mw-100 p-0"
+                        name="cfdi_payment_form"
+                    >
+                        <strong>Forma de Pago:</strong>
+                        <p class="m-0" t-field="o.payment_form_id" />
+                    </div>
+                </div>
+
+                <table t-if="cfdi" class="table table-sm">
+                    <thead>
+                        <th>Folio</th>
+                        <th>UUID</th>
+                        <th>Parcialidad</th>
+                        <th>Saldo Anterior</th>
+                        <th>Importe Pagado</th>
+                        <th>Saldo Insoluto</th>
+                        <th>Impuestos</th>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="cfdi._get_stamped_payment_lines()" t-as="line">
+                            <td>
+                                <span t-out="line['folio']" />
+                            </td>
+                            <td>
+                                <span t-out="line['uuid']" />
+                            </td>
+                            <td>
+                                <span t-out="line['installment']" />
+                            </td>
+                            <td>
+                                <span
+                                    t-out="line['previous_balance']"
+                                    t-options="{'widget': 'monetary', 'display_currency': line['currency']}"
+                                />
+                            </td>
+                            <td>
+                                <span
+                                    t-out="line['paid']"
+                                    t-options="{'widget': 'monetary', 'display_currency': line['currency']}"
+                                />
+                            </td>
+                            <td>
+                                <span
+                                    t-out="line['balance']"
+                                    t-options="{'widget': 'monetary', 'display_currency': line['currency']}"
+                                />
+                            </td>
+                            <td>
+                                <div t-foreach="line['taxes']" t-as="tax">
+                                    <span t-out="tax['name']" />
+                                    <span t-out="tax['rate']" />
+                                    <span t-if="tax['withholding']">(ret.)</span>
+                                    <span
+                                        t-out="tax['amount']"
+                                        t-options="{'widget': 'monetary', 'display_currency': line['currency']}"
+                                    />
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <t t-call="l10n_mx_cfdi.cfdi_payment_data" t-if="cfdi" />
+                <t t-call="l10n_mx_cfdi.cfdi_signature_data" t-if="cfdi" />
+            </div>
+        </t>
+    </template>
+
+    <template
+        id="report_payment_receipt"
+        inherit_id="account.report_payment_receipt"
+        priority="99"
+    >
+        <t
+            t-call="account.report_payment_receipt_document"
+            t-lang="lang"
+            position="replace"
+        >
+            <t
+                t-call="l10n_mx_cfdi_account.report_payment_receipt_document_cfdi"
+                t-lang="lang"
+                t-if="o.cfdi_document_id"
+            />
+            <t
+                t-call="account.report_payment_receipt_document"
+                t-lang="lang"
+                t-else=""
+            />
+        </t>
+    </template>
+</odoo>
