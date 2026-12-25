@@ -134,6 +134,14 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
         try:
             all_items_data = []
             for invoice in self.move_ids:
+                if invoice._l10n_mx_cfdi_get_local_taxes():
+                    raise ValidationError(
+                        self.env._(
+                            "The invoice %s has local taxes and cannot be included "
+                            "in a global invoice.",
+                            invoice.name,
+                        )
+                    )
                 items_data = invoice.gather_invoice_cfdi_items_data()
                 all_items_data.extend(items_data)
             currency = self.move_ids[0].currency_id

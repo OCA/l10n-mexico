@@ -181,24 +181,6 @@ class TestAccountMove(CFDIAccountTestCommon):
             )
         self.assertEqual(conversion.call_args.args[1], mxn)
 
-    def test_prepare_invoice_cfdi_total_taxes_aggregates_same_code(self):
-        self.cfdi_product.taxes_id = [(6, 0, [self._iva_tax().id])]
-        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
-        tax_lines = invoice.line_ids.filtered("tax_line_id")
-        self.assertTrue(tax_lines)
-        first = tax_lines[0]
-        base_before = invoice.prepare_invoice_cfdi_total_taxes()[0]["Base"]
-        # Second tax line with same SAT code triggers the aggregation branch
-        clone = first.copy(
-            {
-                "name": "Clone tax line",
-                "tax_base_amount": 25.0,
-            }
-        )
-        clone.tax_base_amount = 25.0
-        totals = invoice.prepare_invoice_cfdi_total_taxes()
-        self.assertAlmostEqual(totals[0]["Base"], base_before + 25.0, places=2)
-
     def test_validate_invoice_items_for_cfdi_generation(self):
         product = self.env["product.product"].create(
             {
@@ -244,17 +226,12 @@ class TestAccountMove(CFDIAccountTestCommon):
         item = invoice.gater_invoice_cfdi_item_data(line)
         self.assertEqual(item["Quantity"], 1)
 
-    def test_gather_invoice_cfdi_item_taxes_data(self):
-        invoice = self._create_cfdi_invoice()
-        line = invoice.invoice_line_ids[0]
-        taxes = self.env["account.move"]._gather_invoice_cfdi_item_taxes_data(line, 0)
-        self.assertTrue(taxes)
-
     def test_prepare_invoice_cfdi_total_taxes(self):
         self.cfdi_product.taxes_id = [(6, 0, [self._iva_tax().id])]
-        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
-        taxes = invoice.prepare_invoice_cfdi_total_taxes()
-        self.assertTrue(taxes)
+        invoice = self._create_cfdi_invoice()
+        with self.assertWarns(DeprecationWarning):
+            taxes = invoice.prepare_invoice_cfdi_total_taxes()
+        self.assertEqual(taxes, invoice._l10n_mx_cfdi_get_tax_details()["taxes"])
 
     def test_create_refund_cfdi(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
@@ -756,21 +733,6 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertIn(
             related.uuid, egreso.related_document_ids.mapped("target_id.uuid")
         )
-
-    def test_prepare_invoice_cfdi_total_taxes_missing_code(self):
-        self.cfdi_product.taxes_id = [(6, 0, [self._iva_tax().id])]
-        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
-        tax_line = invoice.line_ids.filtered("tax_line_id")[:1]
-        self.assertTrue(tax_line, "Expected a tax line after posting with IVA")
-        with (
-            patch.object(
-                type(tax_line.tax_line_id),
-                "extract_l10n_mx_tax_code",
-                return_value=False,
-            ),
-            self.assertRaises(UserError),
-        ):
-            invoice.prepare_invoice_cfdi_total_taxes()
 
 
 class TestAccountMoveCFDIRelations(CFDIAccountTestCommon):

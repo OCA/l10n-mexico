@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
-<title>Mexico - CFDI - Account</title>
+<title>README.rst</title>
 <style type="text/css">
 
 /*
@@ -400,11 +400,15 @@ receiver RFC is on SAT list 69-B (Presunto or Definitivo).</li>
 </ul>
 </li>
 <li><a class="reference internal" href="#known-issues-roadmap" id="toc-entry-8">Known issues / Roadmap</a></li>
-<li><a class="reference internal" href="#bug-tracker" id="toc-entry-9">Bug Tracker</a></li>
-<li><a class="reference internal" href="#credits" id="toc-entry-10">Credits</a><ul>
-<li><a class="reference internal" href="#authors" id="toc-entry-11">Authors</a></li>
-<li><a class="reference internal" href="#contributors" id="toc-entry-12">Contributors</a></li>
-<li><a class="reference internal" href="#maintainers" id="toc-entry-13">Maintainers</a></li>
+<li><a class="reference internal" href="#changelog" id="toc-entry-9">Changelog</a><ul>
+<li><a class="reference internal" href="#section-1" id="toc-entry-10">19.0.2.0.0</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#bug-tracker" id="toc-entry-11">Bug Tracker</a></li>
+<li><a class="reference internal" href="#credits" id="toc-entry-12">Credits</a><ul>
+<li><a class="reference internal" href="#authors" id="toc-entry-13">Authors</a></li>
+<li><a class="reference internal" href="#contributors" id="toc-entry-14">Contributors</a></li>
+<li><a class="reference internal" href="#maintainers" id="toc-entry-15">Maintainers</a></li>
 </ul>
 </li>
 </ul>
@@ -487,8 +491,29 @@ CFDI lines when you register a payment.</p>
 <li>Credit Notes</li>
 </ul>
 </div>
+<div class="section" id="changelog">
+<h2><a class="toc-backref" href="#toc-entry-9">Changelog</a></h2>
+<div class="section" id="section-1">
+<h3><a class="toc-backref" href="#toc-entry-10">19.0.2.0.0</a></h3>
+<ul class="simple">
+<li>The amounts and taxes of the CFDI come from the tax engine Odoo uses
+to post the invoice, so the CFDI total is the one of the invoice. It
+can change by cents in companies that round the taxes globally, and
+in prices with taxes included and a discount.</li>
+<li>The taxes of the payment complement come from the stamped invoice.</li>
+<li>The SAT tax is taken only from the <em>SAT Tax Type</em> of the tax, no
+longer from its name. The upgrade sets it in the taxes that were
+recognized as ISR or IEPS by their name, and logs each one. A tax
+without a type raises an error when the CFDI is generated instead of
+being sent as IVA.</li>
+<li>Taxes with the <em>Local</em> type (state withholdings such as the <em>impuesto
+cedular</em>, or the lodging tax) go in the <em>Impuestos Locales</em>
+complement, with the label of the tax on invoices as their name.</li>
+</ul>
+</div>
+</div>
 <div class="section" id="bug-tracker">
-<h2><a class="toc-backref" href="#toc-entry-9">Bug Tracker</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-11">Bug Tracker</a></h2>
 <p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/l10n-mexico/issues">GitHub Issues</a>.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
@@ -496,15 +521,15 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <p>Do not contact contributors directly about support or help with technical issues.</p>
 </div>
 <div class="section" id="credits">
-<h2><a class="toc-backref" href="#toc-entry-10">Credits</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-12">Credits</a></h2>
 <div class="section" id="authors">
-<h3><a class="toc-backref" href="#toc-entry-11">Authors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-13">Authors</a></h3>
 <ul class="simple">
 <li>Alexis López Zubieta &lt;<a class="reference external" href="mailto:alexis.lopez&#64;augetec.com">alexis.lopez&#64;augetec.com</a>&gt; (Auge TEC)</li>
 </ul>
 </div>
 <div class="section" id="contributors">
-<h3><a class="toc-backref" href="#toc-entry-12">Contributors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-14">Contributors</a></h3>
 <ul class="simple">
 <li>Alexis López Zubieta &lt;<a class="reference external" href="mailto:alexis.lopez&#64;augetec.com">alexis.lopez&#64;augetec.com</a>&gt;</li>
 <li>Cristhiane Guadalupe Rangel Ferrusca
@@ -514,7 +539,7 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 </ul>
 </div>
 <div class="section" id="maintainers">
-<h3><a class="toc-backref" href="#toc-entry-13">Maintainers</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-15">Maintainers</a></h3>
 <p>This module is maintained by the OCA.</p>
 <a class="reference external image-reference" href="https://odoo-community.org">
 <img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />
