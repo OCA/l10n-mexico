@@ -223,12 +223,10 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         invoice.related_cert_ids = [(4, document.id)]
         return invoice
 
-    def _stamped_refund(self, uuid, origin=None):
+    def _stamped_refund(self, uuid, origin=None, **vals):
         refund = self._post_cfdi_invoice(
-            self._create_cfdi_invoice(move_type="out_refund")
+            self._create_cfdi_invoice(move_type="out_refund", **vals)
         )
-        if origin:
-            refund.reversed_entry_id = origin
         document = self._create_document(
             type="E",
             state="published",
@@ -237,7 +235,22 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
             receiver_id=refund.receiver_id.id,
         )
         refund.related_cert_ids = [(4, document.id)]
+        if origin:
+            # As when it is stamped: its CFDI is related to the one it reverses.
+            refund.reversed_entry_id = origin
+            self._relate(refund, origin)
         return refund
+
+    def _relate(self, refund, invoice):
+        self.env["l10n_mx_cfdi.document_relation"].create(
+            {
+                "source_id": refund._l10n_mx_cfdi_published_refund_cfdi().id,
+                "target_id": invoice.cfdi_document_id.id,
+                "relation_type_id": self.env.ref(
+                    "l10n_mx_catalogs.c_tipo_relacion_1"
+                ).id,
+            }
+        )
 
     def _receivable(self, move):
         return move.line_ids.filtered(
@@ -358,6 +371,109 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         with mocked:
             (self._receivable(invoice) + self._receivable(refund)).reconcile()
         self.assertFalse(captured)
+
+    def test_refund_of_an_invoice_related_to_another_one_is_a_compensation(self):
+        """Only the relations of its CFDI say which invoice a credit note lowers."""
+        reversed_invoice = self._stamped(
+            "eeeeeeee-0000-0000-0000-000000000001", **self._ppd()
+        )
+        other = self._stamped("eeeeeeee-0000-0000-0000-000000000002")
+        refund = self._stamped_refund("eeeeeeee-0000-0000-0000-000000000003")
+        refund.reversed_entry_id = reversed_invoice
+        self._relate(refund, other)
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            (self._receivable(reversed_invoice) + self._receivable(refund)).reconcile()
+        self.assertEqual([cfdi["TipoDeComprobante"] for cfdi in captured], ["P"])
+
+    def _two_currencies(self):
+        """A credit note in another currency, 20 days old, for a PPD invoice.
+
+        18 units of the other currency per unit of the company currency on the
+        date of both documents, 20 today.
+        """
+        today = fields.Date.context_today(self.env.user)
+        old = fields.Date.subtract(today, days=20)
+        other = self.setup_other_currency(
+            "MXN",
+            rates=[
+                (fields.Date.subtract(today, days=30), 18.0),
+                (fields.Date.subtract(today, days=1), 20.0),
+            ],
+        )
+        taxes = [(6, 0, self._iva_tax().ids)]
+        invoice = self._stamped(
+            "ffffffff-0000-0000-0000-000000000001",
+            invoice_date=old,
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "price_unit": 100.0,
+                        "tax_ids": taxes,
+                    },
+                )
+            ],
+            **self._ppd(),
+        )
+        refund = self._stamped_refund(
+            "ffffffff-0000-0000-0000-000000000002",
+            currency_id=other.id,
+            invoice_date=old,
+            invoice_line_ids=[
+                (
+                    0,
+                    0,
+                    {
+                        "product_id": self.cfdi_product.id,
+                        "price_unit": 900.0,
+                        "tax_ids": taxes,
+                    },
+                )
+            ],
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        return invoice, refund
+
+    def test_compensation_in_two_currencies_uses_the_rate_of_the_day(self):
+        invoice, refund = self._two_currencies()
+        # The example of the review of #198: 1,044 for an invoice of 116.
+        self.assertEqual(refund.amount_total, 1044.0)
+        self.assertEqual(invoice.amount_total, 116.0)
+        captured, mocked = self._capture()
+        with mocked:
+            invoice.js_assign_outstanding_line(self._receivable(refund).id)
+        partial = self._receivable(invoice).matched_credit_ids
+        # 1044 at 20 per unit, not at 18, the rate of the credit note's date.
+        self.assertAlmostEqual(partial.debit_amount_currency, 52.20)
+        self.assertAlmostEqual(partial.credit_amount_currency, 1044.0)
+        self.assertEqual(captured[-1]["TipoDeComprobante"], "P")
+        pago = captured[-1]["Complemento"]["Pago"][0]
+        self.assertEqual(pago["MonedaP"], refund.currency_id.name)
+        self.assertEqual(pago["TipoCambioP"], Decimal(1))
+        self.assertEqual(pago["Monto"], Decimal("1044.00"))
+        docto = pago["DoctoRelacionado"][0]
+        self.assertEqual(docto["EquivalenciaDR"], Decimal("0.05"))
+        self.assertEqual(docto["ImpPagado"], Decimal("52.20"))
+        # The taxes of the complement are in the payment currency.
+        taxes_p = [node for nodes in pago["ImpuestosP"].values() for node in nodes]
+        self.assertEqual(len(taxes_p), 1)
+        self.assertEqual(taxes_p[0]["BaseP"], Decimal("900.00"))
+        self.assertEqual(taxes_p[0]["ImporteP"], Decimal("144.00"))
+        self.assertIn(b'EquivalenciaDR="0.0500000000"', captured[-1].xml_bytes())
+
+    def test_compensation_not_applied_at_the_rate_of_the_day_is_not_stamped(self):
+        invoice, refund = self._two_currencies()
+        captured, mocked = self._capture()
+        with mocked:
+            # Reconciled out of the invoice: Odoo uses the rate of the credit
+            # note's date, so the complement would not match what was paid.
+            (self._receivable(invoice) + self._receivable(refund)).reconcile()
+        self.assertFalse(captured)
+        self.assertIn("was not stamped", " ".join(invoice.message_ids.mapped("body")))
 
     def test_unreconcile_cancels_the_compensation_not_the_credit_note(self):
         refund = self._stamped_refund("dddddddd-0000-0000-0000-000000000001")

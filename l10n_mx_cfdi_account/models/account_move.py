@@ -253,16 +253,56 @@ class AccountMove(models.Model):
     def _l10n_mx_cfdi_refund_lowers(self, invoice):
         """Whether the CFDI of this credit note already lowers ``invoice``.
 
-        It does when the credit note reverses the invoice, or when its CFDI is
-        related to the CFDI of the invoice: set by hand, or taken from the
-        reconciliation of a credit note without an origin, such as a discount.
-        Then a compensation would lower the same invoice a second time.
+        It does when its CFDI is related to the CFDI of the invoice: taken from
+        the invoice it reverses, set by hand, or taken from the reconciliation
+        of a credit note without an origin, such as a discount. Then a
+        compensation would lower the same invoice a second time. Only the
+        relations count: a credit note that reverses an invoice but whose CFDI
+        was related by hand to another one does not lower it at the SAT.
         """
         self.ensure_one()
-        if invoice == self.reversed_entry_id:
-            return True
         related = self._l10n_mx_cfdi_published_refund_cfdi().related_document_ids
         return bool(related.target_id & invoice.related_cert_ids)
+
+    def js_assign_outstanding_line(self, line_id):
+        """Apply a credit note in another currency with the rate of today.
+
+        The balance of a credit note applied to an invoice is a payment of the
+        invoice on the day it is applied (a compensation). Its complement uses
+        the exchange rate of that day (TipoCambioP: "a la fecha en que se
+        recibió el pago") and must say what was applied (ImpPagado = Monto x
+        EquivalenciaDR). Odoo applies it with the rate of the credit note's
+        date, so the rate of today is forced, as the payment register does.
+        """
+        self.ensure_one()
+        other = self.env["account.move.line"].browse(line_id).move_id
+        rate = self._l10n_mx_cfdi_compensation_rate(other)
+        move = (
+            self.with_context(forced_rate_from_register_payment=rate) if rate else self
+        )
+        return super(AccountMove, move).js_assign_outstanding_line(line_id)
+
+    def _l10n_mx_cfdi_compensation_rate(self, other):
+        """The rate of today to apply ``other`` to this move, if it needs one.
+
+        Units of the foreign currency per unit of the company currency, when a
+        customer invoice and a credit note are applied to each other and only
+        one of them is in the company currency. None otherwise.
+        """
+        self.ensure_one()
+        moves = self | other
+        if set(moves.mapped("move_type")) != {"out_invoice", "out_refund"}:
+            return None
+        company_currency = self.company_currency_id
+        foreign = moves.currency_id - company_currency
+        if len(foreign) != 1 or len(moves.currency_id) != 2:
+            return None
+        return self.env["res.currency"]._get_conversion_rate(
+            company_currency,
+            foreign,
+            self.company_id,
+            fields.Date.context_today(self),
+        )
 
     def _l10n_mx_cfdi_refund_stamped_on_reconcile(self):
         """Whether the credit note has no origin to relate its CFDI to.
