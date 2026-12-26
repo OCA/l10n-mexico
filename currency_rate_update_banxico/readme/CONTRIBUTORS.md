@@ -3,3 +3,4 @@
 - [AMOdoo](https://amodoo.org/)
 - [Gray Matter Logic](https://www.graymatterlogic.com):
   - Maxime Chambreuil \<<maxime.chambreuil@graymatterlogic.com>\>
+- Emilio Costich Pérez (La Casa del Carpintero)

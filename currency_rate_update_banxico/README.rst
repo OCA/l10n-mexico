@@ -108,6 +108,8 @@ Contributors
 
   - Maxime Chambreuil <maxime.chambreuil@graymatterlogic.com>
 
+- Emilio Costich Pérez (La Casa del Carpintero)
+
 Maintainers
 -----------
 
