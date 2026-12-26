@@ -14,7 +14,6 @@
     "depends": [
         "currency_rate_update",
     ],
-    "external_dependencies": {"python": ["requests-mock"]},
     "data": [
         "views/res_currency_rate_provider_views.xml",
     ],
