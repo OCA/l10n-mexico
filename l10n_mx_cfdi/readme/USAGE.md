@@ -10,7 +10,9 @@ CFDI stays valid at the SAT with no document in Odoo: an orphan.
 - An hourly job marks each stamp as registered or orphan.
 - An orphan is cancelled from the log with **Cancelar en el SAT** (reason 02).
   While the receiver has to accept the cancellation, the log shows
-  **Cancelación pendiente**: the CFDI is still valid.
+  **Cancelación pendiente**: the CFDI is still valid. The hourly job, or
+  **Consultar en el SAT**, asks how it ended: cancelled, or an orphan again if
+  the receiver rejected it.
 - A payment registered with the payment wizard is rolled back with its stamp,
   so the next attempt is a new payment and never reuses it: its orphan has to
   be cancelled from the log.
