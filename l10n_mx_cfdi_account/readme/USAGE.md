@@ -58,6 +58,12 @@ when you register a payment.
   CFDI is not related to, a payment complement with payment form 17
   (compensation) is stamped for that invoice. An invoice the credit note is
   related to is already lowered by its CFDI, so it gets no compensation.
+- A credit note in another currency than the invoice, applied from the
+  outstanding credits of the invoice, is applied with the exchange rate of the
+  day it is applied: the day of the payment for the SAT. The complement says
+  what was applied, with its taxes in the currency of the credit note. Applied
+  any other way, Odoo uses the rate of the credit note's date: the compensation
+  is not stamped, and a note on the invoice says so.
 
 ## For other modules
 
