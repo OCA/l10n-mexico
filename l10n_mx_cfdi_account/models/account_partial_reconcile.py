@@ -1,9 +1,10 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from satcfdi.create.cfd import pago20
+from satcfdi.create.compute import make_impuestos_p
 
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -119,7 +120,44 @@ class AccountPartialReconcile(models.Model):
                 and invoice.cfdi_document_id
                 and refund._l10n_mx_cfdi_published_refund_cfdi()
             ):
+                if not partial._l10n_mx_cfdi_applied_at_rate_of(
+                    fields.Date.context_today(partial)
+                ):
+                    invoice.message_post(
+                        body=self.env._(
+                            "The compensation of %(refund)s was not stamped: the "
+                            "credit note and the invoice are in different "
+                            "currencies and it was not applied with the exchange "
+                            "rate of today. Apply it from the outstanding credits "
+                            "of the invoice.",
+                            refund=refund.display_name,
+                        )
+                    )
+                    continue
                 invoice._l10n_mx_cfdi_create_compensation_cfdi(partial)
+
+    def _l10n_mx_cfdi_applied_at_rate_of(self, date):
+        """Whether the payment was applied with the exchange rate of ``date``.
+
+        A payment complement uses the rate of the day of the payment
+        (TipoCambioP: "a la fecha en que se recibió el pago") and says what
+        was applied: ImpPagado = Monto x EquivalenciaDR. When the currencies
+        are different, both only agree if the reconciliation used that rate.
+        """
+        self.ensure_one()
+        invoice_currency = self.debit_currency_id
+        currency = self.credit_currency_id
+        if invoice_currency == currency:
+            return True
+        company = self.debit_move_id.move_id.company_id
+        rate = self._l10n_mx_cfdi_rate(currency, invoice_currency, company, date, 10)
+        expected = Decimal(str(self.credit_amount_currency)) * rate
+        return (
+            invoice_currency.compare_amounts(
+                float(expected), self.debit_amount_currency
+            )
+            == 0
+        )
 
     @api.model
     def _l10n_mx_cfdi_rate(self, from_currency, to_currency, company, date, digits):
@@ -163,6 +201,14 @@ class AccountPartialReconcile(models.Model):
                     "customer invoice."
                 )
             )
+        if not self._l10n_mx_cfdi_applied_at_rate_of(payment_date):
+            raise UserError(
+                self.env._(
+                    "The payment was not applied with the exchange rate of "
+                    "%(date)s, so its complement would not match what was paid.",
+                    date=payment_date,
+                )
+            )
         Payment = self.env["account.payment"]
         currency = self.credit_currency_id
         amount = self.credit_amount_currency
@@ -179,8 +225,9 @@ class AccountPartialReconcile(models.Model):
         if invoice.currency_id == currency:
             equivalencia = Decimal(1)
         else:
-            equivalencia = self._l10n_mx_cfdi_rate(
-                currency, invoice.currency_id, company, payment_date, 10
+            # What the reconciliation applied: ImpPagado = Monto x EquivalenciaDR.
+            equivalencia = (Decimal(str(amount_paid)) / Decimal(str(amount))).quantize(
+                Decimal("0.0000000001"), rounding=ROUND_HALF_UP
             )
         payments_cfdi = invoice.related_cert_ids.filtered_domain(
             [("type", "=", "P"), ("state", "=", "published")]
@@ -199,16 +246,17 @@ class AccountPartialReconcile(models.Model):
         )
         docto["MetodoDePagoDR"] = invoice.payment_method_id.code
         fecha = invoice._format_cfdi_date_str(payment_date)
-        if currency.name == "MXN":
+        mxn = self.env.ref("base.MXN")
+        if currency == mxn:
             tipo_cambio = Decimal(1)
         else:
             tipo_cambio = self._l10n_mx_cfdi_rate(
-                currency, company.currency_id, company, payment_date, 6
+                currency, mxn, company, payment_date, 6
             )
         monto = Payment._cfdi_amount(amount, currency)
         pago = pago20.Pago(
             # CFDI dates are naive local times, as the SAT defines them
-            fecha_pago=datetime.strptime(fecha, "%Y-%m-%dT%H:%M:%S"),  # noqa: DTZ007
+            fecha_pago=datetime.strptime(fecha, "%Y-%m-%dT%H:%M:%S"),
             forma_de_pago_p=getattr(payment_form, "code", payment_form),
             moneda_p=currency.name,
             monto=monto,
@@ -216,9 +264,10 @@ class AccountPartialReconcile(models.Model):
             docto_relacionado=[docto],
         )
         pagos = pago20.Pagos(pago=[pago])
-        if invoice.currency_id == currency:
-            # satcfdi recomputes Monto from ImpPagado/EquivalenciaDR.
-            pagos["Pago"][0]["Monto"] = monto
+        if invoice.currency_id != currency:
+            self._l10n_mx_cfdi_convert_impuestos_p(pagos["Pago"][0], currency)
+        # satcfdi recomputes Monto from ImpPagado/EquivalenciaDR.
+        pagos["Pago"][0]["Monto"] = monto
         pagos["Totales"] = Payment._l10n_mx_cfdi_pagos_totales(pagos)
 
         issuer = invoice.issuer_id
@@ -243,3 +292,36 @@ class AccountPartialReconcile(models.Model):
             document.unlink()
             raise
         return document
+
+    @api.model
+    def _l10n_mx_cfdi_convert_impuestos_p(self, pago, currency):
+        """ImpuestosP of ``pago`` in the payment currency ``currency``.
+
+        satcfdi adds up the ImpuestosDR, which are in the currency of each
+        document, without converting them.
+        """
+        Payment = self.env["account.payment"]
+        converted = []
+        for docto in pago.get("DoctoRelacionado") or []:
+            rate = docto.get("EquivalenciaDR") or Decimal(1)
+            taxes = {}
+            for key, nodes in (docto.get("ImpuestosDR") or {}).items():
+                taxes[key] = [
+                    {
+                        **node,
+                        **{
+                            field: node[field] / rate
+                            for field in ("BaseDR", "ImporteDR")
+                            if node.get(field) is not None
+                        },
+                    }
+                    for node in nodes or []
+                ]
+            converted.append({"ImpuestosDR": taxes})
+        impuestos_p = make_impuestos_p(converted)
+        for nodes in (impuestos_p or {}).values():
+            for node in nodes:
+                for field in ("BaseP", "ImporteP"):
+                    if node.get(field) is not None:
+                        node[field] = Payment._cfdi_amount(node[field], currency)
+        pago["ImpuestosP"] = impuestos_p
