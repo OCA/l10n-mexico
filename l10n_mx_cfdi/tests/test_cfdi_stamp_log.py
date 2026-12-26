@@ -116,6 +116,53 @@ class TestCFDIStampLog(CFDITestMixin, TransactionCase):
         self.assertEqual(orphan.state, "pending_cancel")
         self.assertEqual(orphan.cancel_message, "En proceso")
 
+    def _pending_cancel(self):
+        orphan = self._orphan()
+        self.Log._cron_check()
+        with patch.object(
+            type(self.service),
+            "cancel_cfdi",
+            return_value={"Status": "pending", "Message": "En proceso"},
+        ):
+            orphan.action_cancel_at_sat()
+        return orphan
+
+    def _sat_status(self, status):
+        return patch.object(
+            type(self.service), "check_cfdi_status", return_value=status
+        )
+
+    @mute_logger(LOG_MODULE)
+    def test_accepted_cancellation_is_cancelled(self):
+        log = self._pending_cancel()
+        with self._sat_status("canceled") as status:
+            self.Log._cron_check()
+        status.assert_called_once()
+        self.assertEqual(log.state, "canceled")
+
+    @mute_logger(LOG_MODULE)
+    def test_rejected_cancellation_is_an_orphan_again(self):
+        log = self._pending_cancel()
+        with self._sat_status("published"):
+            log.action_check_sat_status()
+        self.assertEqual(log.state, "orphan")
+        # It can be sent to cancel again.
+        with patch.object(
+            type(self.service),
+            "cancel_cfdi",
+            return_value={"Status": "canceled", "Message": "201"},
+        ):
+            log.action_cancel_at_sat()
+        self.assertEqual(log.state, "canceled")
+
+    @mute_logger(LOG_MODULE)
+    def test_cancellation_in_process_stays_pending(self):
+        log = self._pending_cancel()
+        for status in ("pending_cancel", "unknown"):
+            with self._sat_status(status):
+                self.Log._cron_check()
+            self.assertEqual(log.state, "pending_cancel")
+
     @mute_logger(LOG_MODULE)
     def test_cancel_an_orphan_stamp(self):
         orphan = self._orphan()

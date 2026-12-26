@@ -207,7 +207,8 @@ class StampLog(models.Model):
 
     @api.model
     def _cron_check(self):
-        """Mark the logged stamps as registered (a document holds them) or orphan."""
+        """Mark the logged stamps as registered (a document holds them) or
+        orphan, and ask the SAT how the cancellations in process ended."""
         limit = fields.Datetime.now() - ORPHAN_DELAY
         for log in self.sudo().search([("state", "in", ("pending", "orphan"))]):
             if log.document_id:
@@ -218,6 +219,48 @@ class StampLog(models.Model):
                     "Orphan CFDI stamp %s (%s): valid at the SAT with no document",
                     log.uuid,
                     log.origin_name,
+                )
+        self.sudo().search([("state", "=", "pending_cancel")])._check_sat_status()
+
+    def action_check_sat_status(self):
+        """Ask the SAT how the cancellation of these stamps ended."""
+        self._check_sat_status()
+
+    def _check_sat_status(self):
+        """Follow a cancellation the receiver has to accept.
+
+        Accepted, the stamp is cancelled. Rejected, it is still valid at the
+        SAT: an orphan again, which can be sent to cancel again. In process,
+        or when the status cannot be known, it stays as it is.
+        """
+        for log in self.filtered(lambda log: log.state == "pending_cancel"):
+            issuer = (
+                self.env["l10n_mx_cfdi.issuer"]
+                .sudo()
+                .browse(log.issuer_res_id)
+                .exists()
+            )
+            if not issuer:
+                continue
+            status = issuer.service_id.sudo().check_cfdi_status(
+                log.uuid, log.issuer_vat, log.receiver_vat, log.total or 0
+            )
+            if status == "canceled":
+                log.write(
+                    {
+                        "state": "canceled",
+                        "cancel_message": self.env._("Cancelled at the SAT."),
+                    }
+                )
+            elif status == "published":
+                log.write(
+                    {
+                        "state": "orphan",
+                        "cancel_message": self.env._(
+                            "The receiver rejected the cancellation: the stamp "
+                            "is still valid at the SAT."
+                        ),
+                    }
                 )
 
     def action_cancel_at_sat(self):

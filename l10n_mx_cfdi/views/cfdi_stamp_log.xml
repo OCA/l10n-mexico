@@ -38,6 +38,13 @@
                         invisible="state != 'orphan' or document_id"
                         confirm="El CFDI se cancelará en el SAT con el motivo 02. ¿Continuar?"
                     />
+                    <button
+                        name="action_check_sat_status"
+                        type="object"
+                        string="Consultar en el SAT"
+                        class="btn-primary"
+                        invisible="state != 'pending_cancel'"
+                    />
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
