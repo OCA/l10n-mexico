@@ -1,7 +1,7 @@
 # Copyright 2025 Jarsa
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
-from datetime import datetime
+from datetime import date
 
 import requests
 
@@ -80,8 +80,10 @@ class ResCurrencyRateProvider(models.Model):
         result = {}
         records = data.get("bmx", {}).get("series", [{}])[0].get("datos", [])
         for rec in records:
-            date = datetime.strptime(rec.get("fecha"), "%d/%m/%Y")
             if rec.get("dato") == "N/E":
                 continue
-            result[date] = {currency: 1 / float(rec["dato"])}
+            # Banxico sends the date as dd/mm/yyyy.
+            day, month, year = rec["fecha"].split("/")
+            rate_date = date(int(year), int(month), int(day))
+            result[rate_date] = {currency: 1 / float(rec["dato"])}
         return result
