@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo noupdate="1">
+    <record id="ir_cron_stamp_log_check" model="ir.cron">
+        <field name="name">CFDI: Check the stamp log for orphans</field>
+        <field name="model_id" ref="model_l10n_mx_cfdi_stamp_log" />
+        <field name="state">code</field>
+        <field name="code">model._cron_check()</field>
+        <field name="interval_number" eval="1" />
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True" />
+    </record>
+</odoo>

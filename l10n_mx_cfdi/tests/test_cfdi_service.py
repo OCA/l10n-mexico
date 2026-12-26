@@ -7,6 +7,8 @@ from odoo.tests.common import TransactionCase, mute_logger
 
 from odoo.addons.l10n_mx_cfdi.services import pac_registry
 
+SERVICE_MODULE = "odoo.addons.l10n_mx_cfdi.models.cfdi_service"
+
 
 class TestCFDIService(TransactionCase):
     @classmethod
@@ -220,11 +222,55 @@ class TestCFDIService(TransactionCase):
 
     @mute_logger("odoo.addons.l10n_mx_cfdi.models.cfdi_service")
     def test_check_cfdi_status_unknown_on_error(self):
+        self.cfdi_service.sandbox_mode = False
         mock_pac = MagicMock()
         mock_pac.status.side_effect = NotImplementedError()
-        with patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac):
+        with (
+            patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac),
+            patch(f"{SERVICE_MODULE}.SAT") as mock_sat,
+        ):
+            mock_sat.return_value.status.side_effect = RuntimeError("SAT down")
             status = self.cfdi_service.check_cfdi_status("u", "a", "b", 1)
         self.assertEqual(status, "unknown")
+
+    def test_check_cfdi_status_falls_back_to_sat(self):
+        """A PAC without status() (Finkok) asks the SAT's public service."""
+        self.cfdi_service.sandbox_mode = False
+        mock_pac = MagicMock()
+        mock_pac.status.side_effect = NotImplementedError()
+        with (
+            patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac),
+            patch(f"{SERVICE_MODULE}.SAT") as mock_sat,
+        ):
+            mock_sat.return_value.status.return_value = {
+                "Estado": "Cancelado",
+                "EstatusCancelacion": "Cancelado sin aceptación",
+            }
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "canceled"
+            )
+            mock_sat.assert_called_with(environment=Environment.PRODUCTION)
+            stub = mock_sat.return_value.status.call_args.args[0]
+            self.assertEqual(stub["Complemento"]["TimbreFiscalDigital"]["UUID"], "u")
+
+            mock_sat.return_value.status.return_value = {"Estado": "Vigente"}
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "published"
+            )
+
+    def test_check_cfdi_status_sandbox_does_not_ask_the_sat(self):
+        """A CFDI stamped in a PAC sandbox is not registered at the SAT."""
+        mock_pac = MagicMock()
+        mock_pac.status.side_effect = NotImplementedError()
+        with (
+            patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac),
+            patch(f"{SERVICE_MODULE}.SAT") as mock_sat,
+        ):
+            # sandbox_mode is True in setUp
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "unknown"
+            )
+        mock_sat.assert_not_called()
 
     def test_get_cfdi_pdf_success_and_empty(self):
         mock_pac = MagicMock()
@@ -295,6 +341,26 @@ class TestCFDIService(TransactionCase):
             self.assertRaises(UserError),
         ):
             self.cfdi_service.get_cfdi_xml("track-1")
+
+    def test_check_cfdi_status_cancellation_in_process(self):
+        """A cancellation the receiver has not accepted yet stays pending."""
+        mock_pac = MagicMock()
+        with patch.object(type(self.cfdi_service), "_get_pac", return_value=mock_pac):
+            mock_pac.status.return_value = {
+                "Estado": "Vigente",
+                "EstatusCancelacion": "En proceso",
+            }
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1),
+                "pending_cancel",
+            )
+            mock_pac.status.return_value = {
+                "Estado": "Vigente",
+                "EstatusCancelacion": "Solicitud rechazada",
+            }
+            self.assertEqual(
+                self.cfdi_service.check_cfdi_status("u", "a", "b", 1), "published"
+            )
 
     def test_check_cfdi_status_maps_vigente_and_cancelado(self):
         mock_pac = MagicMock()
