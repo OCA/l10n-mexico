@@ -19,6 +19,7 @@ class TestResCurrencyRateProviderBanxico(AccountTestInvoicingCommon):
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
         cls.today = fields.Date.today()
         cls.yesterday = cls.today - timedelta(days=1)
+        cls.tomorrow = cls.today + timedelta(days=1)
         cls.currency_rate = cls.env["res.currency.rate"]
         cls.usd_currency = cls.env.ref("base.USD")
         cls.eur_currency = cls.env.ref("base.EUR")
@@ -84,7 +85,7 @@ class TestResCurrencyRateProviderBanxico(AccountTestInvoicingCommon):
         )
         url = (
             "https://www.banxico.org.mx/SieAPIRest/service/v1/series/SF60653/datos/"
-            f"{self.yesterday.strftime('%Y-%m-%d')}/{self.today.strftime('%Y-%m-%d')}"
+            f"{self.today.strftime('%Y-%m-%d')}/{self.tomorrow.strftime('%Y-%m-%d')}"
         )
         mocker.get(
             url,
@@ -96,11 +97,11 @@ class TestResCurrencyRateProviderBanxico(AccountTestInvoicingCommon):
                             "titulo": "Test Title",
                             "datos": [
                                 {
-                                    "fecha": self.yesterday.strftime("%d/%m/%Y"),
+                                    "fecha": self.today.strftime("%d/%m/%Y"),
                                     "dato": "20.3440",
                                 },
                                 {
-                                    "fecha": self.today.strftime("%d/%m/%Y"),
+                                    "fecha": self.tomorrow.strftime("%d/%m/%Y"),
                                     "dato": "20.3823",
                                 },
                             ],
@@ -119,6 +120,29 @@ class TestResCurrencyRateProviderBanxico(AccountTestInvoicingCommon):
             self.assertEqual(len(rates), 1)
             self.assertEqual(rates.currency_id, self.usd_currency)
             self.assertAlmostEqual(rates.rate, 1 / 20.4742, places=4)
+            # The settlement rate of today is dated yesterday, as Odoo uses a
+            # rate from the day after its date.
+            self.assertEqual(rates.name, self.yesterday)
+
+    def test_cron_settlement_rate_is_used_on_its_date(self):
+        self.currency_rate.create(
+            {
+                "company_id": self.company.id,
+                "currency_id": self.usd_currency.id,
+                "name": self.today - timedelta(days=10),
+                "rate": 1 / 19.0,
+            }
+        )
+        with requests_mock.Mocker() as mocker:
+            self.mock_response(mocker)
+            self.banxico_provider._scheduled_update()
+        self.assertAlmostEqual(
+            self.usd_currency._get_conversion_rate(
+                self.usd_currency, self.env.ref("base.MXN"), self.company, self.today
+            ),
+            20.4742,
+            places=4,
+        )
 
     def test_cron_multiple_currencies(self):
         self.eur_currency.active = True
@@ -142,6 +166,9 @@ class TestResCurrencyRateProviderBanxico(AccountTestInvoicingCommon):
             )
             self.assertAlmostEqual(eur_rate.rate, 1 / 22.5185, places=4)
             self.assertAlmostEqual(usd_rate.rate, 1 / 20.4742, places=4)
+            # Only the settlement-dated series moves to the day before.
+            self.assertEqual(eur_rate.name, self.today)
+            self.assertEqual(usd_rate.name, self.yesterday)
 
     def test_wizard(self):
         with requests_mock.Mocker() as mocker:
