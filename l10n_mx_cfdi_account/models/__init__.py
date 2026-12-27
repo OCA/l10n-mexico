@@ -10,4 +10,5 @@ from . import (
     sat_69b,
     account_partial_reconcile,
     account_payment,
+    account_bank_statement_line,
 )
