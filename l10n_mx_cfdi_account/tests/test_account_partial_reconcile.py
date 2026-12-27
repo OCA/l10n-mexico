@@ -465,6 +465,147 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         self.assertEqual(taxes_p[0]["ImporteP"], Decimal("144.00"))
         self.assertIn(b'EquivalenciaDR="0.0500000000"', captured[-1].xml_bytes())
 
+    def _booked_and_today(self, booked, today_rate):
+        """Units of MXN per unit of the company currency: ``booked`` on the date
+        of the documents, 20 days ago, and ``today_rate`` today."""
+        today = fields.Date.context_today(self.env.user)
+        mxn = self.setup_other_currency(
+            "MXN",
+            rates=[
+                (fields.Date.subtract(today, days=30), booked),
+                (fields.Date.subtract(today, days=1), today_rate),
+            ],
+        )
+        return mxn, fields.Date.subtract(today, days=20)
+
+    def _lines(self, price):
+        vals = {
+            "product_id": self.cfdi_product.id,
+            "price_unit": price,
+            "tax_ids": [(6, 0, self._iva_tax().ids)],
+        }
+        return [(0, 0, vals)]
+
+    def _assert_payment(self, cfdi, monto, equivalencia, paid, base, tax):
+        self.assertEqual(cfdi["TipoDeComprobante"], "P")
+        pago = cfdi["Complemento"]["Pago"][0]
+        docto = pago["DoctoRelacionado"][0]
+        self.assertEqual(pago["Monto"], Decimal(monto))
+        self.assertEqual(docto["EquivalenciaDR"], Decimal(equivalencia))
+        self.assertEqual(docto["ImpPagado"], Decimal(paid))
+        taxes = [node for nodes in pago["ImpuestosP"].values() for node in nodes]
+        self.assertEqual(taxes[0]["BaseP"], Decimal(base))
+        self.assertEqual(taxes[0]["ImporteP"], Decimal(tax))
+
+    def test_compensation_of_an_invoice_booked_at_another_rate(self):
+        """The credit note is in the company currency, the invoice is not.
+
+        Odoo reconciles the credit note with what the invoice was booked at,
+        and books the rest as an exchange difference.
+        """
+        mxn, old = self._booked_and_today(20.0, 16.0)
+        invoice = self._stamped(
+            "ffffffff-0000-0000-0000-000000000003",
+            currency_id=mxn.id,
+            invoice_date=old,
+            invoice_line_ids=self._lines(10000.0),
+            **self._ppd(),
+        )
+        refund = self._stamped_refund(
+            "ffffffff-0000-0000-0000-000000000004",
+            invoice_date=old,
+            invoice_line_ids=self._lines(100.0),
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            invoice.js_assign_outstanding_line(self._receivable(refund).id)
+        self._assert_payment(captured[-1], "116.00", "16", "1856.00", "100.00", "16.00")
+        partial = self._receivable(invoice).matched_credit_ids
+        self.assertTrue(partial.exchange_move_id)
+        self.assertNotEqual(partial.credit_amount_currency, 116.0)
+        # Once the exchange difference is booked, the same amounts.
+        self.assertEqual(partial._l10n_mx_cfdi_applied(), (Decimal(1856), Decimal(116)))
+
+    def test_compensation_of_a_credit_note_booked_at_another_rate(self):
+        """The invoice is in the company currency, the credit note is not."""
+        mxn, old = self._booked_and_today(20.0, 16.0)
+        invoice = self._stamped(
+            "ffffffff-0000-0000-0000-000000000005",
+            invoice_date=old,
+            invoice_line_ids=self._lines(1000.0),
+            **self._ppd(),
+        )
+        refund = self._stamped_refund(
+            "ffffffff-0000-0000-0000-000000000006",
+            currency_id=mxn.id,
+            invoice_date=old,
+            invoice_line_ids=self._lines(1600.0),
+        )
+        self.company.l10n_mx_cfdi_auto = True
+        captured, mocked = self._capture()
+        with mocked:
+            invoice.js_assign_outstanding_line(self._receivable(refund).id)
+        self._assert_payment(
+            captured[-1], "1856.00", "0.0625", "116.00", "1600.00", "256.00"
+        )
+        self.assertEqual(invoice.amount_residual, 1044.0)
+
+    def test_compensation_is_stamped_with_any_rate_of_the_day(self):
+        """What is applied is rounded to cents, and part of it may be an
+        exchange difference: neither keeps the compensation from being stamped.
+        """
+        company_currency = self.company.currency_id
+        mxn, old = self._booked_and_today(18.0, 18.0)
+        rate_booked, rate_today = mxn.rate_ids.sorted("name")[-2:]
+        # Currency of the invoice, its price, the one of the credit note, and
+        # MXN per unit of the company currency when booked and today; then
+        # Monto, EquivalenciaDR, ImpPagado, BaseP and ImporteP.
+        cases = [
+            (mxn, 1800, 50, 18.0, 20.0)
+            + ("58.00", "20", "1160.00", "50.00", "8.00"),
+            (mxn, 1800, 50, 18.0, 17.3271)
+            + ("58.00", "17.3270689655", "1004.97", "50.00", "8.00"),
+            (company_currency, 100, 900, 18.0, 17.3271)
+            + ("1044.00", "0.0577107280", "60.25", "900.01", "143.99"),
+            # The invoice is the smaller one: 1160 / 18 is 64.44, but 64.44 x 18
+            # is 1159.92.
+            (mxn, 1000, 100, 18.0, 18.0)
+            + ("64.44", "18.0012414649", "1160.00", "55.55", "8.89"),
+            # The credit note was booked at 390.90 + 62.54, not at 25.71 / 0.05669
+            (company_currency, 413.82, 22.16, 0.05669, 0.05669)
+            + ("25.71", "17.6367172306", "453.44", "22.16", "3.55"),
+        ]
+        for number, case in enumerate(cases):
+            currency, price, refund_price, booked, today, *expected = case
+            with self.subTest(currency=currency.name, price=price, today=today):
+                self.company.l10n_mx_cfdi_auto = False
+                rate_booked.rate, rate_today.rate = booked, today
+                invoice = self._stamped(
+                    f"ffffffff-0000-0000-0001-{number:012d}",
+                    currency_id=currency.id,
+                    invoice_date=old,
+                    invoice_line_ids=self._lines(price),
+                    **self._ppd(),
+                )
+                other = company_currency if currency == mxn else mxn
+                refund = self._stamped_refund(
+                    f"ffffffff-0000-0000-0002-{number:012d}",
+                    currency_id=other.id,
+                    invoice_date=old,
+                    invoice_line_ids=self._lines(refund_price),
+                )
+                self.company.l10n_mx_cfdi_auto = True
+                captured, mocked = self._capture()
+                with mocked:
+                    invoice.js_assign_outstanding_line(self._receivable(refund).id)
+                self.assertEqual(len(captured), 1)
+                self._assert_payment(captured[0], *expected)
+                docto = captured[0]["Complemento"]["Pago"][0]["DoctoRelacionado"][0]
+                self.assertEqual(
+                    float(docto["ImpSaldoInsoluto"]), invoice.amount_residual
+                )
+
     def test_compensation_not_applied_at_the_rate_of_the_day_is_not_stamped(self):
         invoice, refund = self._two_currencies()
         captured, mocked = self._capture()

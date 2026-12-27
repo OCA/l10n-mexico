@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.tools.float_utils import float_is_zero, float_round, json_float_round
 
+from .account_partial_reconcile import RECONCILING
+
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
@@ -177,3 +179,23 @@ class AccountMoveLine(models.Model):
                 res[k] = json_float_round(v, precision_digits=currency_decimal_places)
             else:
                 res[k] = v
+
+    @api.model
+    def _reconcile_plan(self, reconciliation_plan):
+        """Stamp the CFDIs of a reconciliation once it is finished.
+
+        Odoo books the exchange differences after creating the partials, and
+        they are part of what a payment complement says was paid.
+        """
+        data = self.env.cr.precommit.data
+        if RECONCILING in data:
+            # An exchange difference of the reconciliation in progress.
+            return super()._reconcile_plan(reconciliation_plan)
+        partial_ids = data[RECONCILING] = []
+        try:
+            res = super()._reconcile_plan(reconciliation_plan)
+        finally:
+            data.pop(RECONCILING, None)
+        partials = self.env["account.partial.reconcile"].browse(partial_ids)
+        partials.exists()._l10n_mx_cfdi_stamp_reconciled()
+        return res
