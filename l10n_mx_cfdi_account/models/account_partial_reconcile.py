@@ -322,7 +322,7 @@ class AccountPartialReconcile(models.Model):
         )
         pagos = pago20.Pagos(pago=[pago])
         if invoice.currency_id != currency:
-            self._l10n_mx_cfdi_convert_impuestos_p(pagos["Pago"][0], currency)
+            self._l10n_mx_cfdi_convert_impuestos_p(pagos["Pago"][0])
         # satcfdi recomputes Monto from ImpPagado/EquivalenciaDR.
         pagos["Pago"][0]["Monto"] = monto
         pagos["Totales"] = Payment._l10n_mx_cfdi_pagos_totales(pagos)
@@ -351,13 +351,16 @@ class AccountPartialReconcile(models.Model):
         return document
 
     @api.model
-    def _l10n_mx_cfdi_convert_impuestos_p(self, pago, currency):
-        """ImpuestosP of ``pago`` in the payment currency ``currency``.
+    def _l10n_mx_cfdi_convert_impuestos_p(self, pago):
+        """ImpuestosP of ``pago`` in the payment currency.
 
         satcfdi adds up the ImpuestosDR, which are in the currency of each
         document, without converting them.
+
+        BaseP and ImporteP carry 6 decimals, not those of the currency: the PAC
+        divides by EquivalenciaDR again and rejects any other rounding
+        (CRP20268 and CRP20274).
         """
-        Payment = self.env["account.payment"]
         converted = []
         for docto in pago.get("DoctoRelacionado") or []:
             rate = docto.get("EquivalenciaDR") or Decimal(1)
@@ -380,5 +383,7 @@ class AccountPartialReconcile(models.Model):
             for node in nodes:
                 for field in ("BaseP", "ImporteP"):
                     if node.get(field) is not None:
-                        node[field] = Payment._cfdi_amount(node[field], currency)
+                        node[field] = node[field].quantize(
+                            Decimal("0.000001"), rounding=ROUND_HALF_UP
+                        )
         pago["ImpuestosP"] = impuestos_p
