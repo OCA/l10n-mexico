@@ -7,6 +7,7 @@ from lxml import etree
 
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
+from odoo.tests.common import mute_logger
 
 from .common import ACTIVE_CFDI_RESPONSE, SAMPLE_CFDI_XML, CFDIAccountTestCommon
 
@@ -231,6 +232,93 @@ class TestAccountMove(CFDIAccountTestCommon):
             .default_get(["issuer_id"])
         )
         self.assertNotIn("issuer_id", defaults)
+
+    def test_orphan_stamp_is_reused_on_retry(self):
+        """A stamp whose transaction was rolled back is not issued twice."""
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        # A UUID of its own, also in the XML: the demo document has the one of
+        # ACTIVE_CFDI_RESPONSE, and with a document a stamp is no orphan.
+        own_uuid = "55555555-5555-5555-5555-555555555555"
+        response = dict(
+            ACTIVE_CFDI_RESPONSE,
+            uuid=own_uuid,
+            xml=ACTIVE_CFDI_RESPONSE["xml"].replace(
+                ACTIVE_CFDI_RESPONSE["uuid"].encode(), own_uuid.encode()
+            ),
+        )
+        with patch.object(type(self.service), "create_cfdi", return_value=response):
+            invoice.action_generate_cfdi()
+        document = invoice.cfdi_document_id
+        uuid = document.uuid
+        # What a rollback after the stamp leaves: the stamp log, no document.
+        invoice.related_cert_ids = [(3, document.id)]
+        document.unlink()
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            side_effect=AssertionError("stamped twice"),
+        ):
+            invoice.action_generate_cfdi()
+        self.assertEqual(invoice.cfdi_document_id.uuid, uuid)
+        self.assertEqual(invoice.cfdi_document_id.state, "published")
+
+    def _response_with_uuid(self, uuid):
+        """ACTIVE_CFDI_RESPONSE with a UUID of its own, also in its XML.
+
+        The demo document has the UUID of ACTIVE_CFDI_RESPONSE, and with a
+        document a stamp is no orphan.
+        """
+        return dict(
+            ACTIVE_CFDI_RESPONSE,
+            uuid=uuid,
+            xml=ACTIVE_CFDI_RESPONSE["xml"].replace(
+                ACTIVE_CFDI_RESPONSE["uuid"].encode(), uuid.encode()
+            ),
+        )
+
+    def test_orphan_stamp_of_a_changed_cfdi_is_not_reused(self):
+        """An orphan stamp is reused only for the same CFDI, not for a changed one."""
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        old_uuid = "77777777-7777-7777-7777-777777777777"
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            return_value=self._response_with_uuid(old_uuid),
+        ):
+            invoice.action_generate_cfdi()
+        document = invoice.cfdi_document_id
+        invoice.related_cert_ids = [(3, document.id)]
+        document.unlink()
+        # The use of CFDI changes, the total doesn't: it is another CFDI.
+        invoice.cfdi_use_id = self.env.ref("l10n_mx_catalogs.c_uso_cfdi_G01")
+        new_uuid = "88888888-8888-8888-8888-888888888888"
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            return_value=self._response_with_uuid(new_uuid),
+        ) as stamped:
+            invoice.action_generate_cfdi()
+        stamped.assert_called_once()
+        self.assertEqual(invoice.cfdi_document_id.uuid, new_uuid)
+        old = self.env["l10n_mx_cfdi.stamp_log"].search([("uuid", "=", old_uuid)])
+        self.assertFalse(old.document_id)
+
+    @mute_logger("odoo.addons.l10n_mx_cfdi_account.models.cfdi_document")
+    def test_failed_step_after_the_stamp_keeps_the_cfdi(self):
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        with (
+            self._mock_cfdi_publish(),
+            patch.object(
+                type(invoice),
+                "_l10n_mx_cfdi_post_document_attachments",
+                side_effect=ValueError("no attachments"),
+            ),
+        ):
+            invoice.action_generate_cfdi()
+        self.assertEqual(invoice.cfdi_document_id.state, "published")
+        self.assertTrue(
+            any("no attachments" in (m.body or "") for m in invoice.message_ids)
+        )
 
     def test_gather_invoice_cfdi_items_data(self):
         invoice = self._create_cfdi_invoice()
@@ -506,11 +594,91 @@ class TestAccountMove(CFDIAccountTestCommon):
             invoice.action_generate_cfdi()
         self.assertTrue(invoice.cfdi_document_id)
 
+    def _stamped_invoice(self, uuid, paid=False):
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        document = self._create_document(
+            type="I",
+            state="published",
+            uuid=uuid,
+            related_invoice_id=invoice.id,
+            receiver_id=invoice.receiver_id.id,
+        )
+        invoice.related_cert_ids = [(4, document.id)]
+        if paid:
+            self._register_invoice_payment(invoice)
+        return invoice
+
+    def _refund_of(self, invoice):
+        refund = self._create_cfdi_invoice(move_type="out_refund")
+        refund.reversed_entry_id = invoice
+        return refund
+
+    def _related_uuids(self, refund):
+        egreso = refund._l10n_mx_cfdi_published_refund_cfdi()
+        self.assertEqual(len(egreso), 1)
+        return set(egreso.related_document_ids.target_id.mapped("uuid"))
+
     def test_action_generate_cfdi_refund_with_residual(self):
-        invoice = self._create_cfdi_invoice(move_type="out_refund")
-        invoice.action_post()
-        with self.assertRaises(UserError):
-            invoice.action_generate_cfdi()
+        """A credit note with a balance left is stamped, related to its origin."""
+        origin_uuid = "33333333-3333-3333-3333-333333333333"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        refund = self._post_cfdi_invoice(self._refund_of(invoice))
+        self.assertTrue(refund.amount_residual)
+        with self._mock_cfdi_publish():
+            refund.action_generate_cfdi()
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_post_refund_stamps_with_balance(self):
+        """With automatic stamping, the credit note is stamped when posted."""
+        origin_uuid = "44444444-4444-4444-4444-444444444444"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        refund = self._refund_of(invoice)
+        self.company.l10n_mx_cfdi_auto = True
+        with self._mock_cfdi_publish():
+            refund.action_post()
+        self.assertTrue(refund.amount_residual)
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_reverse_full_refund_is_stamped_once(self):
+        """A full reversal posts with _post(soft=False), not action_post."""
+        origin_uuid = "55555555-5555-5555-5555-555555555555"
+        invoice = self._stamped_invoice(origin_uuid)
+        self.company.l10n_mx_cfdi_auto = True
+        with self._mock_cfdi_publish():
+            refund = invoice._reverse_moves(cancel=True)
+        self.assertEqual(refund.state, "posted")
+        self.assertFalse(refund.amount_residual)
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_refund_relates_to_origin_not_to_applied_invoice(self):
+        """Its balance applied to another invoice is a payment of that one."""
+        origin_uuid = "66666666-6666-6666-6666-666666666666"
+        other_uuid = "77777777-7777-7777-7777-777777777777"
+        invoice = self._stamped_invoice(origin_uuid, paid=True)
+        other = self._stamped_invoice(other_uuid)
+        refund = self._post_cfdi_invoice(self._refund_of(invoice))
+        (
+            other.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            )
+            + refund.line_ids.filtered(
+                lambda line: line.account_id.account_type == "asset_receivable"
+            )
+        ).reconcile()
+        with self._mock_cfdi_publish():
+            refund.action_generate_cfdi()
+        self.assertEqual(self._related_uuids(refund), {origin_uuid})
+
+    def test_post_refund_without_origin_waits_for_reconcile(self):
+        """Without an origin, it is not stamped when posted."""
+        refund = self._create_cfdi_invoice(move_type="out_refund")
+        self.company.l10n_mx_cfdi_auto = True
+        with patch.object(
+            type(self.service), "create_cfdi", return_value=ACTIVE_CFDI_RESPONSE
+        ) as mocked:
+            refund.action_post()
+        mocked.assert_not_called()
+        self.assertFalse(refund._l10n_mx_cfdi_published_refund_cfdi())
 
     def test_action_generate_cfdi_refund_success(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())

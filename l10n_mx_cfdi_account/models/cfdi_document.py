@@ -22,6 +22,16 @@ class Document(models.Model):
     related_payment_id = fields.Many2one(
         "account.payment", string="Pago relacionado", readonly=True
     )
+    # Payment complements without an account.payment (a compensation or a bank
+    # statement line): the reconciliation they pay. It is cancelled with it.
+    related_partial_reconcile_id = fields.Many2one(
+        "account.partial.reconcile",
+        string="Conciliación relacionada",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+        index="btree_not_null",
+    )
 
     ###
     # Computed fields generation functions
@@ -82,6 +92,44 @@ class Document(models.Model):
 
             entry.files_in_cache = True
 
+    def _l10n_mx_cfdi_stamp_origin(self):
+        """The invoice, payment or reconciliation this CFDI is stamped for."""
+        self.ensure_one()
+        for field_name in (
+            "related_invoice_id",
+            "related_payment_id",
+            "related_partial_reconcile_id",
+        ):
+            record = self[field_name]
+            if record:
+                return record._name, record.id, record.display_name
+        return super()._l10n_mx_cfdi_stamp_origin()
+
+    def _l10n_mx_cfdi_after_stamp(self, record, steps):
+        """Run the steps that follow the stamp of this document.
+
+        The CFDI is already valid at the SAT: a step that fails (an addenda,
+        the relations, the attachments) must not roll it back with the rest.
+        The failure is logged and noted on ``record``.
+        """
+        self.ensure_one()
+        for step in steps:
+            try:
+                with self.env.cr.savepoint():
+                    step()
+            except Exception as err:
+                _logger.warning(
+                    "A step after stamping the CFDI %s failed", self.uuid, exc_info=True
+                )
+                record.message_post(
+                    body=self.env._(
+                        "The CFDI %(uuid)s was stamped, but a step after it "
+                        "failed: %(error)s",
+                        uuid=self.uuid,
+                        error=err,
+                    )
+                )
+
     def _resolve_report(self):
         """Returns the report and resource IDs for generating the PDF file."""
         report_type = None
@@ -131,6 +179,18 @@ class Document(models.Model):
         if "related_payment_id" in vals:
             payment = self.env["account.payment"].browse(vals["related_payment_id"])
             document_name = payment.name
+
+        if vals.get("related_partial_reconcile_id"):
+            payment_move = (
+                self.env["account.partial.reconcile"]
+                .browse(vals["related_partial_reconcile_id"])
+                .credit_move_id.move_id
+            )
+            if payment_move.move_type == "out_refund":
+                # The credit note's name is the serie and folio of its own CFDI:
+                # the CFDI series, if any, gives them (l10n_mx_cfdi).
+                return
+            document_name = payment_move.name
 
         if not document_name:
             raise UserError(self.env._("Unable to determine the origin document name."))

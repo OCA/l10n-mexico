@@ -1,3 +1,4 @@
+import functools
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -9,6 +10,18 @@ from odoo.exceptions import ValidationError
 from odoo.tools.float_utils import json_float_round
 
 from odoo.addons.l10n_mx_cfdi.services import cfdi_builder
+
+# A CFDI of type P has a single zero-amount concept plus the pagos complement.
+PAYMENT_CONCEPT = {
+    "ProductCode": "84111506",
+    "UnitCode": "ACT",
+    "Description": "Pago",
+    "Quantity": 1,
+    "UnitPrice": 0,
+    "Subtotal": 0,
+    "Total": 0,
+    "TaxObject": "01",
+}
 
 
 class AccountPayment(models.Model):
@@ -99,26 +112,7 @@ class AccountPayment(models.Model):
         self.cfdi_use_id = self.env.ref("l10n_mx_catalogs.c_uso_cfdi_CP01").id
 
         try:
-            # CFDI type P uses a single zero-amount concepto plus pagos complement
-            conceptos = [
-                {
-                    "ProductCode": "84111506",
-                    "UnitCode": "ACT",
-                    "Description": "Pago",
-                    "Quantity": 1,
-                    "UnitPrice": 0,
-                    "Subtotal": 0,
-                    "Total": 0,
-                    "TaxObject": "01",
-                }
-            ]
-            receiver_data = {
-                "Name": receiver.name,
-                "Rfc": receiver.vat,
-                "CfdiUse": self.cfdi_use_id.code,
-                "FiscalRegime": receiver.tax_regime.code,
-                "TaxZipCode": receiver.zip,
-            }
+            fecha = self.move_id._format_cfdi_date_str(self.date)
             global_information = None
             if receiver.vat == "XAXX010101000":
                 currentDateTime = datetime.now()
@@ -127,44 +121,39 @@ class AccountPayment(models.Model):
                     "Months": str(currentDateTime.month).rjust(2, "0"),
                     "Year": currentDateTime.year,
                 }
-                receiver_data["TaxZipCode"] = issuer.zip
-                receiver_data["FiscalRegime"] = "616"
-
-            # Keep Exportacion=01 (CFDI 4.0 / Facturama Multiemisor). Stripping
-            # it made Multiemisor return ASP.NET "La solicitud no es válida."
-            cfdi = cfdi_builder.build_comprobante(
-                issuer=issuer,
-                receiver=receiver_data,
-                conceptos=conceptos,
-                tipo_de_comprobante="P",
-                lugar_expedicion=issuer.zip,
-                moneda="XXX",
-                serie=payment_cfdi.serie,
-                folio=payment_cfdi.folio,
-                fecha=self.move_id._format_cfdi_date_str(self.date),
+            cfdi = self._l10n_mx_cfdi_payment_comprobante(
+                issuer,
+                receiver,
+                payment_complement,
+                fecha,
+                payment_cfdi.serie,
+                payment_cfdi.folio,
                 informacion_global=global_information,
-                complemento=payment_complement,
-                exportacion="01",
             )
 
             payment_cfdi.publish(cfdi)
-
-            self.update(
-                {
-                    "related_cert_ids": [(4, payment_cfdi.id)],
-                    "cfdi_document_id": payment_cfdi.id,
-                }
-            )
-
-            for invoice in self.reconciled_invoice_ids:
-                invoice.related_cert_ids |= payment_cfdi
-
-            if self.move_id:
-                self.move_id._l10n_mx_cfdi_post_document_attachments(payment_cfdi)
-
-        except Exception as e:
+        except Exception:
             payment_cfdi.unlink()
-            raise e
+            raise
+        # Stamped: from here on nothing may drop the document.
+        self.update(
+            {
+                "related_cert_ids": [(4, payment_cfdi.id)],
+                "cfdi_document_id": payment_cfdi.id,
+            }
+        )
+        steps = [functools.partial(self._l10n_mx_cfdi_link_to_invoices, payment_cfdi)]
+        if self.move_id:
+            steps.append(
+                functools.partial(
+                    self.move_id._l10n_mx_cfdi_post_document_attachments, payment_cfdi
+                )
+            )
+        payment_cfdi._l10n_mx_cfdi_after_stamp(self, steps)
+
+    def _l10n_mx_cfdi_link_to_invoices(self, payment_cfdi):
+        for invoice in self.reconciled_invoice_ids:
+            invoice.related_cert_ids |= payment_cfdi
 
     def prepare_payment_cfdi(self):
         self.ensure_one()
@@ -192,32 +181,9 @@ class AccountPayment(models.Model):
 
             previous_balance, amount_paid = self._cfdi_docto_imp_amounts(invoice)
 
-            tax_data = self._compute_taxes(amount_paid, invoice)
-            impuestos_dr = None
-            if tax_data:
-                objeto_imp = "02"
-                traslados = []
-                retenciones = []
-                for tax in tax_data:
-                    payload = {
-                        "base_dr": self._cfdi_amount(tax["Base"], invoice.currency_id),
-                        "impuesto_dr": cfdi_builder.tax_code_from_name(tax["Name"]),
-                        "tipo_factor_dr": "Tasa",
-                        "tasa_o_cuota_dr": cfdi_builder._dec_tasa(tax["Rate"]),
-                        "importe_dr": self._cfdi_amount(
-                            tax["Total"], invoice.currency_id
-                        ),
-                    }
-                    if tax["IsRetention"]:
-                        retenciones.append(pago20.RetencionDR(**payload))
-                    else:
-                        traslados.append(pago20.TrasladoDR(**payload))
-                impuestos_dr = pago20.ImpuestosDR(
-                    traslados_dr=traslados or None,
-                    retenciones_dr=retenciones or None,
-                )
-            else:
-                objeto_imp = "01"
+            objeto_imp, impuestos_dr = self._l10n_mx_cfdi_impuestos_dr(
+                amount_paid, invoice
+            )
 
             equivalencia = self._cfdi_docto_equivalencia_dr(invoice)
 
@@ -268,13 +234,81 @@ class AccountPayment(models.Model):
         # satcfdi computes Totales in Pagos() (before the alignment above) and
         # multiplies by TipoCambioP without rounding: recompute them in MXN
         # with 2 decimals.
-        pagos["Totales"] = {
+        pagos["Totales"] = self._l10n_mx_cfdi_pagos_totales(pagos)
+        return pagos
+
+    @api.model
+    def _l10n_mx_cfdi_impuestos_dr(self, amount_paid, invoice):
+        """Return ``(ObjetoImpDR, ImpuestosDR)`` of ``amount_paid`` of ``invoice``."""
+        tax_data = self._compute_taxes(amount_paid, invoice)
+        if not tax_data:
+            return "01", None
+        traslados = []
+        retenciones = []
+        for tax in tax_data:
+            payload = {
+                "base_dr": self._cfdi_amount(tax["Base"], invoice.currency_id),
+                "impuesto_dr": cfdi_builder.tax_code_from_name(tax["Name"]),
+                "tipo_factor_dr": "Tasa",
+                "tasa_o_cuota_dr": cfdi_builder._dec_tasa(tax["Rate"]),
+                "importe_dr": self._cfdi_amount(tax["Total"], invoice.currency_id),
+            }
+            if tax["IsRetention"]:
+                retenciones.append(pago20.RetencionDR(**payload))
+            else:
+                traslados.append(pago20.TrasladoDR(**payload))
+        return "02", pago20.ImpuestosDR(
+            traslados_dr=traslados or None,
+            retenciones_dr=retenciones or None,
+        )
+
+    @api.model
+    def _l10n_mx_cfdi_pagos_totales(self, pagos):
+        """Totales of ``pagos``, in MXN with 2 decimals.
+
+        satcfdi computes them in Pagos() and multiplies by TipoCambioP without
+        rounding.
+        """
+        return {
             key: value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if isinstance(value, Decimal)
             else value
             for key, value in make_pago_totales(pagos["Pago"]).items()
         }
-        return pagos
+
+    @api.model
+    def _l10n_mx_cfdi_payment_comprobante(
+        self, issuer, receiver, pagos, fecha, serie, folio, informacion_global=None
+    ):
+        """Comprobante of type P with the ``pagos`` complement."""
+        receiver_data = {
+            "Name": receiver.name,
+            "Rfc": receiver.vat,
+            "CfdiUse": self.env.ref("l10n_mx_catalogs.c_uso_cfdi_CP01").code,
+            "FiscalRegime": receiver.tax_regime.code,
+            "TaxZipCode": receiver.zip,
+        }
+        if receiver.vat == "XAXX010101000":
+            receiver_data["TaxZipCode"] = issuer.zip
+            receiver_data["FiscalRegime"] = "616"
+        # Keep Exportacion=01 (CFDI 4.0 / Facturama Multiemisor). Stripping
+        # it made Multiemisor return ASP.NET "La solicitud no es válida."
+        return cfdi_builder.build_comprobante(
+            issuer=issuer,
+            receiver=receiver_data,
+            conceptos=[dict(PAYMENT_CONCEPT)],
+            tipo_de_comprobante="P",
+            lugar_expedicion=issuer.zip,
+            moneda="XXX",
+            # Serie and Folio are optional; a document without them (e.g. a
+            # compensation) must omit them: satcfdi cannot write False.
+            serie=serie or None,
+            folio=folio or None,
+            fecha=fecha,
+            informacion_global=informacion_global,
+            complemento=pagos,
+            exportacion="01",
+        )
 
     @api.model
     def _cfdi_amount(self, amount, currency):
