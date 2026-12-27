@@ -562,8 +562,7 @@ class TestReconcilePaymentCFDI(CFDIAccountTestCommon):
         # MXN per unit of the company currency when booked and today; then
         # Monto, EquivalenciaDR, ImpPagado, BaseP and ImporteP.
         cases = [
-            (mxn, 1800, 50, 18.0, 20.0)
-            + ("58.00", "20", "1160.00", "50.00", "8.00"),
+            (mxn, 1800, 50, 18.0, 20.0) + ("58.00", "20", "1160.00", "50.00", "8.00"),
             (mxn, 1800, 50, 18.0, 17.3271)
             + ("58.00", "17.3270689655", "1004.97", "50.00", "8.00"),
             (company_currency, 100, 900, 18.0, 17.3271)
