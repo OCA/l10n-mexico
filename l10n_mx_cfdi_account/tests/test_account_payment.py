@@ -673,8 +673,8 @@ class TestAccountPayment(CFDIAccountTestCommon):
         self.assertEqual(traslado_dr["BaseDR"], Decimal("100.00"))
         self.assertEqual(traslado_dr["ImporteDR"], Decimal("16.00"))
         traslado_p = pago["ImpuestosP"]["TrasladosP"][0]
-        self.assertEqual(str(traslado_p["BaseP"]), "1823.45")
-        self.assertEqual(str(traslado_p["ImporteP"]), "291.75")
+        self.assertEqual(str(traslado_p["BaseP"]), "1823.448275")
+        self.assertEqual(str(traslado_p["ImporteP"]), "291.751724")
         totales = pagos["Totales"]
         self.assertEqual(totales["MontoTotalPagos"], Decimal("2115.20"))
         self.assertEqual(totales["TotalTrasladosBaseIVA16"], Decimal("1823.45"))
@@ -733,12 +733,12 @@ class TestAccountPayment(CFDIAccountTestCommon):
         # The SAT asks for the rate of the day in TipoCambioP.
         self.assertEqual(pago["TipoCambioP"], Decimal("20"))
         traslado_p = pago["ImpuestosP"]["TrasladosP"][0]
-        self.assertEqual(str(traslado_p["BaseP"]), "431.03")
-        self.assertEqual(str(traslado_p["ImporteP"]), "68.97")
+        self.assertEqual(str(traslado_p["BaseP"]), "431.034483")
+        self.assertEqual(str(traslado_p["ImporteP"]), "68.965517")
         self.assertEqual(pagos["Totales"]["MontoTotalPagos"], Decimal("10000.00"))
 
-    def test_prepare_payment_cfdi_rate_changed_since_the_invoice(self):
-        """The exchange difference booked on the payment is part of Monto."""
+    def _pay_invoice_booked_at_another_rate(self, auto=False):
+        """MXN 1,160.00 booked at 18 and paid in USD when the rate is 17.3271."""
         today = fields.Date.today()
         mxn = self.setup_other_currency(
             "MXN",
@@ -778,14 +778,30 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 }
             )
         )
+        self.company.l10n_mx_cfdi_auto = auto
         payment = register._create_payments()
-        # MXN 1,160.00 at 17.3271
         self.assertEqual(payment.amount, 66.95)
+        return payment
+
+    def test_prepare_payment_cfdi_rate_changed_since_the_invoice(self):
+        """The exchange difference booked on the payment is part of Monto."""
+        payment = self._pay_invoice_booked_at_another_rate()
         pagos = payment.prepare_payment_cfdi()
         self.assertEqual(str(pagos["Pago"][0]["Monto"]), "66.95")
         docto = self._first_docto_relacionado(pagos)
         self.assertEqual(docto["ImpPagado"], Decimal("1160.00"))
         self.assertAlmostEqual(float(docto["EquivalenciaDR"]), 17.3271, delta=0.005)
+
+    def test_automatic_payment_cfdi_includes_the_exchange_difference(self):
+        """Stamped once, after Odoo books the exchange difference."""
+        with self._mock_cfdi_publish() as create_cfdi:
+            payment = self._pay_invoice_booked_at_another_rate(auto=True)
+        self.assertEqual(create_cfdi.call_count, 1)
+        self.assertEqual(len(payment.related_cert_ids), 1)
+        cfdi = create_cfdi.call_args.args[0]
+        pago = cfdi["Complemento"]["Pago"][0]
+        self.assertEqual(str(pago["Monto"]), "66.95")
+        self.assertEqual(pago["DoctoRelacionado"][0]["ImpPagado"], Decimal("1160.00"))
 
     def test_prepare_payment_cfdi_second_partialidad(self):
         invoice = self._post_cfdi_invoice(

@@ -357,6 +357,10 @@ class AccountPayment(models.Model):
 
         satcfdi divides ImpPagado by EquivalenciaDR without rounding, and adds
         up the taxes of the documents without converting them.
+
+        BaseP and ImporteP have 6 decimals, not those of the currency: the PAC
+        divides by EquivalenciaDR again and rejects any other rounding
+        (CRP20268 and CRP20274).
         """
         self.ensure_one()
         monto = Decimal(0)
@@ -384,7 +388,9 @@ class AccountPayment(models.Model):
             for node in nodes:
                 for field in ("BaseP", "ImporteP"):
                     if node.get(field) is not None:
-                        node[field] = self._cfdi_amount(node[field], self.currency_id)
+                        node[field] = node[field].quantize(
+                            Decimal("0.000001"), rounding=ROUND_HALF_UP
+                        )
         pago["ImpuestosP"] = impuestos_p
 
     def _cfdi_payment_form_code(self):
