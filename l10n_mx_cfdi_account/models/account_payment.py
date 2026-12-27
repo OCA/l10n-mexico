@@ -424,7 +424,25 @@ class AccountPayment(models.Model):
         if invoice.currency_id == self.currency_id:
             return Decimal("1")
         # SAT allows up to 10 decimal places for EquivalenciaDR.
-        return self._cfdi_exchange_rate(invoice.currency_id, Decimal("0.0000000001"))
+        precision = Decimal("0.0000000001")
+        # The rate that was applied can differ from the one of the day, e.g. when
+        # the payment is marked as fully paid with an exchange difference.
+        partials = invoice.line_ids.matched_credit_ids.filtered(
+            lambda partial: partial.credit_move_id.move_id == self.move_id
+        )
+        # Odoo books the exchange difference of a payment in the currency of the
+        # company in another partial: it is also part of what was applied.
+        exchange_partials = partials.credit_move_id.matched_debit_ids.filtered(
+            lambda partial: partial.debit_move_id.move_id in partials.exchange_move_id
+        )
+        paid = Decimal(str(sum(partials.mapped("debit_amount_currency"))))
+        applied = sum(
+            Decimal(str(partial.credit_amount_currency))
+            for partial in partials | exchange_partials
+        )
+        if paid and applied:
+            return (paid / applied).quantize(precision, rounding=ROUND_HALF_UP)
+        return self._cfdi_exchange_rate(invoice.currency_id, precision)
 
     def _cfdi_exchange_rate(self, to_currency, precision):
         """Units of ``to_currency`` per 1 unit of payment currency.
