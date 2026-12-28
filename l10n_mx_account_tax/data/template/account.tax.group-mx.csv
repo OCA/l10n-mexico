@@ -1,0 +1,7 @@
+"id","name","country_id","tax_payable_account_id","tax_receivable_account_id","name@es"
+"tax_group_local_ret","Local Tax Retention","base.mx","","","Retención de impuestos locales"
+"tax_group_iva_ret_16","VAT Retention 16%","base.mx","","","IVA Retencion 16%"
+"tax_group_iva_ret_533","VAT Retention 5.33%","base.mx","","","IVA Retencion 5.33%"
+"tax_group_isr_ret_20","ISR Retention 20%","base.mx","","","ISR Retencion 20%"
+"tax_group_ieps_pest","IEPS Pesticides","base.mx","","","IEPS Plaguicidas"
+"tax_group_ish","Lodging Tax","base.mx","","","Impuesto sobre hospedaje"
