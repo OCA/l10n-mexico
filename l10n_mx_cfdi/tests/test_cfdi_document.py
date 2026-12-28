@@ -28,6 +28,28 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         document = self._create_document(serie=False, folio="42")
         self.assertEqual(document.name, "42")
 
+    def test_compute_name_without_folio(self):
+        document = self._create_document()
+        document.write({"serie": False, "folio": False})
+        self.assertFalse(document.name)
+        document.uuid = "11111111-1111-1111-1111-111111111111"
+        self.assertEqual(document.name, document.uuid)
+        document.serie = "INV"
+        self.assertEqual(document.name, document.uuid)
+
+    def test_publish_without_folio_names_the_files_after_the_uuid(self):
+        document = self._create_document()
+        document.write({"serie": False, "folio": False})
+        with patch.object(
+            type(self.service),
+            "create_cfdi",
+            return_value=dict(ACTIVE_CFDI_RESPONSE, pdf=b"%PDF-fake"),
+        ):
+            document.publish({})
+        self.assertEqual(document.name, document.uuid)
+        self.assertEqual(document.xml_filename, f"{document.uuid}.xml")
+        self.assertEqual(document.pdf_filename, f"{document.uuid}.pdf")
+
     def test_compute_standalone(self):
         transfer = self._create_document(type="T")
         invoice = self._create_document(type="I", serie="B", folio="2")

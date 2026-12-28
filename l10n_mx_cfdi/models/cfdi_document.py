@@ -295,10 +295,13 @@ class Document(models.Model):
 
             entry.files_in_cache = True
 
-    @api.depends("serie", "folio")
+    @api.depends("serie", "folio", "uuid")
     def _compute_name(self):
         for entry in self:
-            if entry.serie:
+            if not entry.folio:
+                # Serie and Folio are optional in a CFDI, the UUID is not
+                entry.name = entry.uuid
+            elif entry.serie:
                 entry.name = f"{entry.serie}-{entry.folio}"
             else:
                 entry.name = f"{entry.folio}"

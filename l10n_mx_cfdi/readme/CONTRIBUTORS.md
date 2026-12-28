@@ -2,3 +2,4 @@
 - Cristhiane Guadalupe Rangel Ferrusca \<cristhiane.rangel@graymatterlogic.com\>
 - Maxime Chambreuil \<maxime.chambreuil@graymatterlogic.com\>
 - Rodolfo Contreras Cerda \<rodolfo@contreras.mx\>
+- Emilio Costich Pérez (La Casa del Carpintero)
