@@ -1,5 +1,8 @@
 from odoo import models
 
+# Partials of the reconciliation in progress, in the data of the transaction.
+RECONCILING = "l10n_mx_cfdi_account.reconciling"
+
 
 class AccountPartialReconcile(models.Model):
     _inherit = "account.partial.reconcile"
@@ -8,9 +11,18 @@ class AccountPartialReconcile(models.Model):
         """Create Payments and Credit Note CFDI if required"""
 
         res = super().create(vals_list)
+        reconciling = self.env.cr.precommit.data.get(RECONCILING)
+        if reconciling is None:
+            res._l10n_mx_cfdi_stamp_reconciled()
+        else:
+            # Stamped when the reconciliation ends, see _reconcile_plan().
+            reconciling.extend(res.ids)
+        return res
 
+    def _l10n_mx_cfdi_stamp_reconciled(self):
+        """Stamp the CFDIs these reconciliations require."""
         if self.env.company.l10n_mx_cfdi_auto:
-            move_line_ids = res.debit_move_id | res.credit_move_id
+            move_line_ids = self.debit_move_id | self.credit_move_id
 
             for move in move_line_ids.move_id:
                 if move.move_type == "entry":
@@ -41,8 +53,6 @@ class AccountPartialReconcile(models.Model):
                         and not existent_cfdi
                     ):
                         move.create_refund_cfdi()
-
-        return res
 
     def unlink(self):
         """Cancel related Payments CFDI if any"""

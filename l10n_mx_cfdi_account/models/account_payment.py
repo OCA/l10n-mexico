@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from satcfdi.create.cfd import pago20
-from satcfdi.create.compute import make_pago_totales
+from satcfdi.create.compute import make_impuestos_p, make_pago_totales
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
@@ -333,6 +333,7 @@ class AccountPayment(models.Model):
             for d in doctos
         )
         if not same_currency:
+            self._cfdi_convert_pago_amounts(pago, doctos)
             return
         paid_sum = sum(Decimal(str(d.get("ImpPagado") or 0)) for d in doctos)
         if paid_sum == payment_amount:
@@ -350,6 +351,47 @@ class AccountPayment(models.Model):
                     Decimal(str(docto["ImpSaldoAnt"])) - payment_amount
                 )
         pago["Monto"] = payment_amount
+
+    def _cfdi_convert_pago_amounts(self, pago, doctos):
+        """Set Monto and ImpuestosP in the payment currency.
+
+        satcfdi divides ImpPagado by EquivalenciaDR without rounding, and adds
+        up the taxes of the documents without converting them.
+
+        BaseP and ImporteP have 6 decimals, not those of the currency: the PAC
+        divides by EquivalenciaDR again and rejects any other rounding
+        (CRP20268 and CRP20274).
+        """
+        self.ensure_one()
+        monto = Decimal(0)
+        converted = []
+        for docto in doctos:
+            rate = docto.get("EquivalenciaDR") or Decimal(1)
+            monto += docto["ImpPagado"] / rate
+            taxes = {}
+            for key, nodes in (docto.get("ImpuestosDR") or {}).items():
+                taxes[key] = [
+                    {
+                        **node,
+                        **{
+                            field: node[field] / rate
+                            for field in ("BaseDR", "ImporteDR")
+                            if node.get(field) is not None
+                        },
+                    }
+                    for node in nodes or []
+                ]
+            converted.append({"ImpuestosDR": taxes})
+        pago["Monto"] = self._cfdi_amount(monto, self.currency_id)
+        impuestos_p = make_impuestos_p(converted)
+        for nodes in (impuestos_p or {}).values():
+            for node in nodes:
+                for field in ("BaseP", "ImporteP"):
+                    if node.get(field) is not None:
+                        node[field] = node[field].quantize(
+                            Decimal("0.000001"), rounding=ROUND_HALF_UP
+                        )
+        pago["ImpuestosP"] = impuestos_p
 
     def _cfdi_payment_form_code(self):
         """SAT FormaDePagoP from the payment (not the journal entry).
@@ -376,36 +418,49 @@ class AccountPayment(models.Model):
     def _cfdi_tipo_cambio_p(self):
         """MXN pesos per 1 unit of payment currency (TipoCambioP)."""
         self.ensure_one()
-        if self.currency_id.name == "MXN":
+        mxn = self.env.ref("base.MXN")
+        if self.currency_id == mxn:
             return Decimal("1")
-        return Decimal(
-            str(
-                self.currency_id._convert(
-                    1.0,
-                    self.company_id.currency_id,
-                    self.company_id,
-                    self.date,
-                )
-                or 1.0
-            )
-        )
+        # SAT allows up to 6 decimal places for TipoCambioP.
+        return self._cfdi_exchange_rate(mxn, Decimal("0.000001"))
 
     def _cfdi_docto_equivalencia_dr(self, invoice):
         """Units of document currency per 1 unit of payment currency."""
         self.ensure_one()
         if invoice.currency_id == self.currency_id:
             return Decimal("1")
-        rate = (
-            self.currency_id._convert(
-                1.0,
-                invoice.currency_id,
-                self.company_id,
-                self.date,
-            )
-            or 1.0
-        )
         # SAT allows up to 10 decimal places for EquivalenciaDR.
-        return Decimal(str(rate)).quantize(Decimal("0.0000000001"))
+        precision = Decimal("0.0000000001")
+        # The rate that was applied can differ from the one of the day, e.g. when
+        # the payment is marked as fully paid with an exchange difference.
+        partials = invoice.line_ids.matched_credit_ids.filtered(
+            lambda partial: partial.credit_move_id.move_id == self.move_id
+        )
+        # Odoo books the exchange difference of a payment in the currency of the
+        # company in another partial: it is also part of what was applied.
+        exchange_partials = partials.credit_move_id.matched_debit_ids.filtered(
+            lambda partial: partial.debit_move_id.move_id in partials.exchange_move_id
+        )
+        paid = Decimal(str(sum(partials.mapped("debit_amount_currency"))))
+        applied = sum(
+            Decimal(str(partial.credit_amount_currency))
+            for partial in partials | exchange_partials
+        )
+        if paid and applied:
+            return (paid / applied).quantize(precision, rounding=ROUND_HALF_UP)
+        return self._cfdi_exchange_rate(invoice.currency_id, precision)
+
+    def _cfdi_exchange_rate(self, to_currency, precision):
+        """Units of ``to_currency`` per 1 unit of payment currency.
+
+        ``_convert(1.0)`` would round the rate to the decimals of
+        ``to_currency``.
+        """
+        self.ensure_one()
+        rate = self.currency_id._get_conversion_rate(
+            self.currency_id, to_currency, self.company_id, self.date
+        )
+        return Decimal(str(rate or 1.0)).quantize(precision, rounding=ROUND_HALF_UP)
 
     def _compute_taxes(self, amount_paid, invoice):
         total_taxes = invoice.prepare_invoice_cfdi_total_taxes()

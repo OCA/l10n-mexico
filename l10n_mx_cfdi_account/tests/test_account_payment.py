@@ -377,6 +377,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
         )
 
     def test_prepare_payment_cfdi_foreign_currency(self):
+        self.setup_other_currency("MXN", rates=[("1900-01-01", 18.2345)])
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(
                 payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
@@ -392,7 +393,8 @@ class TestAccountPayment(CFDIAccountTestCommon):
             pagos = payment.prepare_payment_cfdi()
         docto = self._first_docto_relacionado(pagos)
         self.assertEqual(float(docto.get("EquivalenciaDR")), 20.0)
-        self.assertEqual(float(pagos.get("Pago")[0].get("TipoCambioP")), 1.0)
+        # MXN per USD, also when the currency of the company is USD
+        self.assertEqual(pagos.get("Pago")[0].get("TipoCambioP"), Decimal("18.2345"))
 
     def test_prepare_payment_cfdi_imp_pagado_matches_payment_amount(self):
         """Golden: same-currency ImpPagado sum equals Pago.Monto (Facturama)."""
@@ -560,7 +562,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 "company_id": self.company.id,
             }
         )
-        with patch.object(type(mxn), "_convert", return_value=20.0):
+        with patch.object(type(mxn), "_get_conversion_rate", return_value=20.0):
             self.assertEqual(
                 payment._cfdi_docto_equivalencia_dr(invoice),
                 Decimal("20"),
@@ -583,7 +585,7 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 "company_id": self.company.id,
             }
         )
-        with patch.object(type(mxn), "_convert", return_value=0):
+        with patch.object(type(mxn), "_get_conversion_rate", return_value=0):
             self.assertEqual(
                 payment._cfdi_docto_equivalencia_dr(invoice),
                 Decimal("1"),
@@ -610,10 +612,196 @@ class TestAccountPayment(CFDIAccountTestCommon):
                 "date": fields.Date.today(),
             }
         )
-        with patch.object(type(usd), "_convert", return_value=17.5):
+        with patch.object(type(usd), "_get_conversion_rate", return_value=17.5):
             self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal("17.5"))
-        with patch.object(type(usd), "_convert", return_value=0):
+        with patch.object(type(usd), "_get_conversion_rate", return_value=0):
             self.assertEqual(payment._cfdi_tipo_cambio_p(), Decimal("1"))
+
+    def test_cfdi_exchange_rates_are_not_rounded_to_currency_decimals(self):
+        """EquivalenciaDR and TipoCambioP keep the decimals of the rate."""
+        mxn = self.setup_other_currency("MXN", rates=[("1900-01-01", 18.2345)])
+        usd = self.env.ref("base.USD")
+        vals = {"company_id": self.company.id, "date": fields.Date.today()}
+        payment_mxn = self.env["account.payment"].new({**vals, "currency_id": mxn.id})
+        payment_usd = self.env["account.payment"].new({**vals, "currency_id": usd.id})
+        invoice_mxn = self.env["account.move"].new({"currency_id": mxn.id})
+        invoice_usd = self.env["account.move"].new({"currency_id": usd.id})
+        self.assertEqual(
+            payment_mxn._cfdi_docto_equivalencia_dr(invoice_usd),
+            Decimal("0.0548410979"),
+        )
+        self.assertEqual(
+            payment_usd._cfdi_docto_equivalencia_dr(invoice_mxn), Decimal("18.2345")
+        )
+        self.assertEqual(payment_usd._cfdi_tipo_cambio_p(), Decimal("18.2345"))
+
+    def test_prepare_payment_cfdi_usd_invoice_paid_in_mxn(self):
+        """Monto, ImpuestosP and Totales are in the payment currency."""
+        self.cfdi_product.taxes_id = [(6, 0, self._iva_tax().ids)]
+        mxn = self.setup_other_currency("MXN", rates=[("1900-01-01", 18.2345)])
+        usd = self.env.ref("base.USD")
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                currency_id=usd.id,
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id,
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create(
+                {
+                    "currency_id": mxn.id,
+                    "payment_form_id": self.env.ref(
+                        "l10n_mx_catalogs.c_forma_pago_03"
+                    ).id,
+                }
+            )
+        )
+        payment = register._create_payments()
+        self.assertEqual(payment.currency_id, mxn)
+        self.assertEqual(invoice.amount_residual, 0.0)
+        pagos = payment.prepare_payment_cfdi()
+        pago = pagos["Pago"][0]
+        # USD 116.00 at 18.2345
+        self.assertEqual(payment.amount, 2115.20)
+        self.assertEqual(str(pago["Monto"]), "2115.20")
+        traslado_dr = self._first_docto_relacionado(pagos)["ImpuestosDR"][
+            "TrasladosDR"
+        ][0]
+        self.assertEqual(traslado_dr["BaseDR"], Decimal("100.00"))
+        self.assertEqual(traslado_dr["ImporteDR"], Decimal("16.00"))
+        traslado_p = pago["ImpuestosP"]["TrasladosP"][0]
+        self.assertEqual(str(traslado_p["BaseP"]), "1823.448275")
+        self.assertEqual(str(traslado_p["ImporteP"]), "291.751724")
+        totales = pagos["Totales"]
+        self.assertEqual(totales["MontoTotalPagos"], Decimal("2115.20"))
+        self.assertEqual(totales["TotalTrasladosBaseIVA16"], Decimal("1823.45"))
+        self.assertEqual(totales["TotalTrasladosImpuestoIVA16"], Decimal("291.75"))
+
+    def test_prepare_payment_cfdi_with_exchange_difference(self):
+        """EquivalenciaDR is the rate applied, not the one of the day."""
+        mxn = self.setup_other_currency("MXN", rates=[("1900-01-01", 20.0)])
+        usd = self.env.ref("base.USD")
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                currency_id=mxn.id,
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id,
+                invoice_line_ids=[
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.cfdi_product.id,
+                            "price_unit": 10000.0,
+                            "tax_ids": [(6, 0, self._iva_tax().ids)],
+                        },
+                    )
+                ],
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        self.assertEqual(invoice.amount_total, 11600.0)
+        # The bank paid USD 500.00 (23.2) and not the USD 580.00 of the day.
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create(
+                {
+                    "currency_id": usd.id,
+                    "amount": 500.0,
+                    "payment_difference_handling": "reconcile",
+                    "writeoff_account_id": (
+                        self.company.expense_currency_exchange_account_id.id
+                    ),
+                    "payment_form_id": self.env.ref(
+                        "l10n_mx_catalogs.c_forma_pago_03"
+                    ).id,
+                }
+            )
+        )
+        payment = register._create_payments()
+        self.assertEqual(payment.amount, 500.0)
+        self.assertEqual(invoice.amount_residual, 0.0)
+        pagos = payment.prepare_payment_cfdi()
+        pago = pagos["Pago"][0]
+        docto = self._first_docto_relacionado(pagos)
+        self.assertEqual(docto["EquivalenciaDR"], Decimal("23.2"))
+        self.assertEqual(docto["ImpPagado"], Decimal("11600.00"))
+        self.assertEqual(str(pago["Monto"]), "500.00")
+        # The SAT asks for the rate of the day in TipoCambioP.
+        self.assertEqual(pago["TipoCambioP"], Decimal("20"))
+        traslado_p = pago["ImpuestosP"]["TrasladosP"][0]
+        self.assertEqual(str(traslado_p["BaseP"]), "431.034483")
+        self.assertEqual(str(traslado_p["ImporteP"]), "68.965517")
+        self.assertEqual(pagos["Totales"]["MontoTotalPagos"], Decimal("10000.00"))
+
+    def _pay_invoice_booked_at_another_rate(self, auto=False):
+        """MXN 1,160.00 booked at 18 and paid in USD when the rate is 17.3271."""
+        today = fields.Date.today()
+        mxn = self.setup_other_currency(
+            "MXN",
+            rates=[
+                (fields.Date.subtract(today, days=30), 18.0),
+                (fields.Date.subtract(today, days=1), 17.3271),
+            ],
+        )
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                currency_id=mxn.id,
+                invoice_date=fields.Date.subtract(today, days=20),
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id,
+                invoice_line_ids=[
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.cfdi_product.id,
+                            "price_unit": 1000.0,
+                            "tax_ids": [(6, 0, self._iva_tax().ids)],
+                        },
+                    )
+                ],
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        register = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create(
+                {
+                    "currency_id": self.env.ref("base.USD").id,
+                    "payment_form_id": self.env.ref(
+                        "l10n_mx_catalogs.c_forma_pago_03"
+                    ).id,
+                }
+            )
+        )
+        self.company.l10n_mx_cfdi_auto = auto
+        payment = register._create_payments()
+        self.assertEqual(payment.amount, 66.95)
+        return payment
+
+    def test_prepare_payment_cfdi_rate_changed_since_the_invoice(self):
+        """The exchange difference booked on the payment is part of Monto."""
+        payment = self._pay_invoice_booked_at_another_rate()
+        pagos = payment.prepare_payment_cfdi()
+        self.assertEqual(str(pagos["Pago"][0]["Monto"]), "66.95")
+        docto = self._first_docto_relacionado(pagos)
+        self.assertEqual(docto["ImpPagado"], Decimal("1160.00"))
+        self.assertAlmostEqual(float(docto["EquivalenciaDR"]), 17.3271, delta=0.005)
+
+    def test_automatic_payment_cfdi_includes_the_exchange_difference(self):
+        """Stamped once, after Odoo books the exchange difference."""
+        with self._mock_cfdi_publish() as create_cfdi:
+            payment = self._pay_invoice_booked_at_another_rate(auto=True)
+        self.assertEqual(create_cfdi.call_count, 1)
+        self.assertEqual(len(payment.related_cert_ids), 1)
+        cfdi = create_cfdi.call_args.args[0]
+        pago = cfdi["Complemento"]["Pago"][0]
+        self.assertEqual(str(pago["Monto"]), "66.95")
+        self.assertEqual(pago["DoctoRelacionado"][0]["ImpPagado"], Decimal("1160.00"))
 
     def test_prepare_payment_cfdi_second_partialidad(self):
         invoice = self._post_cfdi_invoice(
