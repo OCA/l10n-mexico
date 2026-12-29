@@ -1,6 +1,6 @@
 import base64
 import logging
-from datetime import datetime
+from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 
 from lxml import etree
@@ -621,6 +621,21 @@ class AccountMove(models.Model):
             document_dt = datetime.combine(document_date, now_utc_tz.time())
 
         return document_dt.strftime("%Y-%m-%dT%H:%M:%S")
+
+    def _l10n_mx_cfdi_payment_datetime(self, payment_date):
+        """FechaPago of a payment complement: when the payment was received.
+
+        It is always the day of the payment, however old: the 72 hours limit is
+        for the date of the CFDI (``_format_cfdi_date_str``). When the CFDI has
+        that same day, it has its time too, so it is never later than the CFDI.
+        Otherwise it is 12:00:00, what the SAT asks for when the time is unknown.
+        """
+        cfdi_date = datetime.strptime(
+            self._format_cfdi_date_str(payment_date), "%Y-%m-%dT%H:%M:%S"
+        )
+        if cfdi_date.date() == payment_date:
+            return cfdi_date
+        return datetime.combine(payment_date, time(12))
 
     def gather_invoice_cfdi_items_data(self):
         """

@@ -1,3 +1,4 @@
+from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 from unittest.mock import PropertyMock, patch
@@ -88,6 +89,34 @@ class TestAccountPayment(CFDIAccountTestCommon):
         self.assertEqual(captured["cfdi"].get("Exportacion"), "01")
         docto = captured["cfdi"]["Complemento"]["Pago"][0]["DoctoRelacionado"][0]
         self.assertEqual(docto.get("MetodoDePagoDR"), "PPD")
+
+    def test_payment_date_is_the_one_of_the_payment(self):
+        """FechaPago is when it was paid, even if it is stamped weeks later."""
+        today = fields.Date.context_today(self.env.user)
+        for days in (0, 1, 2, 3, 20):
+            with self.subTest(days=days):
+                invoice = self._post_cfdi_invoice(
+                    self._create_cfdi_invoice(
+                        payment_method_id=self.env.ref(
+                            "l10n_mx_catalogs.c_metodo_pago_PPD"
+                        ).id
+                    )
+                )
+                self._create_published_invoice_cfdi(invoice)
+                payment_date = today - timedelta(days=days)
+                payment = self._register_invoice_payment(
+                    invoice, payment_date=payment_date
+                )
+                with self._mock_cfdi_publish() as create_cfdi:
+                    payment.create_payment_cfdi()
+                cfdi = create_cfdi.call_args.args[0]
+                cfdi_date = datetime.fromisoformat(str(cfdi["Fecha"]))
+                paid = cfdi["Complemento"]["Pago"][0]["FechaPago"]
+                self.assertEqual(paid.date(), payment_date)
+                self.assertLessEqual(paid, cfdi_date)
+                self.assertLessEqual((today - cfdi_date.date()).days, 2)
+                if days > 2:
+                    self.assertEqual(paid.time(), time(12))
 
     def test_create_payment_cfdi_receiver_from_related_cert(self):
         invoice = self._post_cfdi_invoice(

@@ -246,15 +246,11 @@ class AccountPayment(models.Model):
                 docto["MetodoDePagoDR"] = metodo_dr
             related_documents.append(docto)
 
-        payment_date = self.move_id._format_cfdi_date_str(self.date)
-        if isinstance(payment_date, str):
-            payment_date = datetime.strptime(payment_date, "%Y-%m-%dT%H:%M:%S")
-
         forma_pago = self._cfdi_payment_form_code()
         # Monto is recomputed by satcfdi Pagos as sum(ImpPagado/EquivalenciaDR);
         # pass the payment amount as a seed for same-currency consistency.
         pago = pago20.Pago(
-            fecha_pago=payment_date,
+            fecha_pago=self.move_id._l10n_mx_cfdi_payment_datetime(self.date),
             forma_de_pago_p=forma_pago,
             moneda_p=self.currency_id.name,
             monto=self._cfdi_amount(self.amount, self.currency_id),
