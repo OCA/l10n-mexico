@@ -56,6 +56,23 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertEqual(invoice._l10n_mx_cfdi_issue_zip(), "23400")
         self.assertEqual((invoice + other)._l10n_mx_cfdi_issue_zip(), self.issuer.zip)
 
+    def test_payment_method_and_form_must_match(self):
+        """99 (to be defined) goes with PPD, and only with PPD."""
+        undefined = self.env.ref("l10n_mx_catalogs.c_forma_pago_99")
+        cash = self.env.ref("l10n_mx_catalogs.c_forma_pago_01")
+        ppd = self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD")
+        for values in (
+            {"payment_form_id": undefined.id},
+            {"payment_method_id": ppd.id, "payment_form_id": cash.id},
+        ):
+            invoice = self._create_cfdi_invoice(**values)
+            with self.assertRaisesRegex(ValidationError, "do not match"):
+                invoice._validate_invoice_cfdi_required_fields()
+        self._create_cfdi_invoice()._validate_invoice_cfdi_required_fields()
+        self._create_cfdi_invoice(
+            payment_method_id=ppd.id
+        )._validate_invoice_cfdi_required_fields()
+
     def test_onchange_receiver_updates_cfdi_data(self):
         invoice = self.env["account.move"].new(
             {

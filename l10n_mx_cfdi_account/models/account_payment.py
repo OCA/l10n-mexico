@@ -358,6 +358,7 @@ class AccountPayment(models.Model):
         ``account.payment.register`` stores ``payment_form_id`` on the payment.
         The related ``move_id`` often has no Forma de pago, which previously
         sent ``PaymentForm: "False"`` to Facturama ("Forma de pago inválida").
+        The SAT does not accept 99 (to be defined), the form of a PPD invoice.
         """
         self.ensure_one()
         form = self.payment_form_id or self.move_id.payment_form_id
@@ -365,7 +366,7 @@ class AccountPayment(models.Model):
             invoices = self.reconciled_invoice_ids
             form = invoices[:1].payment_form_id if invoices else form
         code = form.code if form else False
-        if not code:
+        if not code or code == "99":
             raise ValidationError(
                 self.env._(
                     "Payment form (Forma de pago) is required to generate a "

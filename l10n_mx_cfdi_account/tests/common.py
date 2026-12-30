@@ -97,6 +97,12 @@ class CFDIAccountTestCommon(CFDITestMixin, AccountTestInvoicingCommon):
             ],
         }
         vals.update(extra)
+        # The SAT asks for the form 99 in a PPD invoice.
+        ppd = self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD")
+        if vals["payment_method_id"] == ppd.id and "payment_form_id" not in extra:
+            vals["payment_form_id"] = self.env.ref(
+                "l10n_mx_catalogs.c_forma_pago_99"
+            ).id
         return self.env["account.move"].create(vals)
 
     def _create_published_invoice_cfdi(self, invoice):

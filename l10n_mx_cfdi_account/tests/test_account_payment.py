@@ -549,6 +549,20 @@ class TestAccountPayment(CFDIAccountTestCommon):
         with self.assertRaises(ValidationError):
             payment._cfdi_payment_form_code()
 
+    def test_cfdi_payment_form_code_rejects_99(self):
+        """A payment without a form does not take the 99 of its PPD invoice."""
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        payment = self._register_invoice_payment(invoice)
+        self.assertEqual(payment._cfdi_payment_form_code(), "03")
+        payment.payment_form_id = False
+        payment.move_id.payment_form_id = False
+        with self.assertRaises(ValidationError):
+            payment._cfdi_payment_form_code()
+
     def test_cfdi_docto_equivalencia_dr_same_currency(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
         payment = self._register_invoice_payment(invoice)

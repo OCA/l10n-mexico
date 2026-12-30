@@ -397,6 +397,19 @@ class AccountMove(models.Model):
         if not self.payment_form_id:
             err_msg += "- No se ha definido la forma de pago\n"
 
+        # Paid later is PPD with the form 99; paid now, PUE with its real form.
+        if (
+            self.payment_method_id
+            and self.payment_form_id
+            and (self.payment_method_id.code == "PPD")
+            != (self.payment_form_id.code == "99")
+        ):
+            err_msg += self.env._(
+                "- The payment method and the payment form do not match: PPD, to "
+                "be paid later, goes with the form 99; PUE, already paid, goes "
+                "with the form it was paid with\n"
+            )
+
         err_msg += self.validate_invoice_items_for_cfdi_generation()
 
         if err_msg:
