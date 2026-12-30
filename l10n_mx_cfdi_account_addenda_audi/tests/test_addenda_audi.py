@@ -82,13 +82,15 @@ class TestAddendaAudi(CFDIAccountTestCommon):
         )
 
     def test_attach_addenda_service_error(self):
-        with patch.object(
-            type(self.service),
-            "_get_pac",
-            side_effect=RuntimeError("boom"),
+        with (
+            patch.object(
+                type(self.service),
+                "_get_pac",
+                side_effect=RuntimeError("boom"),
+            ),
+            self.assertRaises(UserError),
         ):
-            with self.assertRaises(UserError):
-                self.service.attach_addenda("tracking-1", "<Addenda/>")
+            self.service.attach_addenda("tracking-1", "<Addenda/>")
 
     def test_create_invoice_cfdi_attaches_addenda(self):
         invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
