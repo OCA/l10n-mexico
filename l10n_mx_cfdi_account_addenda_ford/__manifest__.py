@@ -3,7 +3,7 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 {
     "name": "Mexican Addendum For Invoices For Ford",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "summary": "Mexican Localization Addendum For Ford",
     "author": "Open Source Integrators, Odoo Mexican Association (AMOdoo),"

@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Gray Matter Logic (<https://www.graymatterlogic.com>).
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 
-from odoo.tests.common import tagged
+from odoo.tests import tagged
 
 from odoo.addons.l10n_mx_cfdi_account.tests.common import CFDIAccountTestCommon
 
