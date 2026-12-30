@@ -19,6 +19,14 @@ Use this module after the PAC connection, issuers, and series are configured in
    information.
 3. On the **CFDI** tab, set the SAT product code and unit of measure.
 
+## Branches
+
+The CFDIs of a branch carry its postal code as the place of issue
+(*LugarExpedicion*), as the SAT asks for. In Invoicing > Configuration >
+Journals, set the **CFDI place of issue** of the sales journal of each branch.
+Invoices, credit notes, payment complements and global invoices use it. Without
+one, they carry the postal code of the issuer.
+
 ## Invoices
 
 1. Go to Customers > Invoices and create a new record.

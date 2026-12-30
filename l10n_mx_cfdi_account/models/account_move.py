@@ -449,6 +449,19 @@ class AccountMove(models.Model):
         """
         return "01", None
 
+    def _l10n_mx_cfdi_issue_zip(self):
+        """Postal code where the CFDI of these moves is issued (LugarExpedicion).
+
+        The SAT asks for the one of the branch that issues it, even when the
+        invoices are made at the head office: the one of the journal. Without
+        one, or with moves of several branches, it is the one of the issuer.
+        """
+        zips = {
+            move.journal_id.l10n_mx_cfdi_zip_id.code or move.issuer_id.zip
+            for move in self
+        }
+        return zips.pop() if len(zips) == 1 else self.issuer_id[:1].zip
+
     def _gather_invoice_cfdi_data(self):
         receiver = {
             "Name": self.receiver_id.name,
@@ -465,7 +478,7 @@ class AccountMove(models.Model):
                 "Months": str(currentDateTime.month).rjust(2, "0"),
                 "Year": currentDateTime.year,
             }
-            receiver["TaxZipCode"] = self.issuer_id.zip
+            receiver["TaxZipCode"] = self._l10n_mx_cfdi_issue_zip()
             receiver["FiscalRegime"] = "616"
 
         exportacion, complemento = self._l10n_mx_cfdi_invoice_exportacion_complemento()
@@ -475,7 +488,7 @@ class AccountMove(models.Model):
             receiver=receiver,
             conceptos=self.gather_invoice_cfdi_items_data(),
             tipo_de_comprobante="I",
-            lugar_expedicion=self.issuer_id.zip,
+            lugar_expedicion=self._l10n_mx_cfdi_issue_zip(),
             moneda=moneda,
             tipo_cambio=tipo_cambio,
             forma_pago=self.payment_form_id.code,
@@ -839,7 +852,7 @@ class AccountMove(models.Model):
                     "Months": str(currentDateTime.month).rjust(2, "0"),
                     "Year": currentDateTime.year,
                 }
-                receiver["TaxZipCode"] = refund.issuer_id.zip
+                receiver["TaxZipCode"] = refund._l10n_mx_cfdi_issue_zip()
                 receiver["FiscalRegime"] = "616"
 
             moneda, tipo_cambio = refund._l10n_mx_cfdi_currency_data()
@@ -848,7 +861,7 @@ class AccountMove(models.Model):
                 receiver=receiver,
                 conceptos=items_data,
                 tipo_de_comprobante="E",
-                lugar_expedicion=refund.issuer_id.zip,
+                lugar_expedicion=refund._l10n_mx_cfdi_issue_zip(),
                 moneda=moneda,
                 tipo_cambio=tipo_cambio,
                 forma_pago=refund.payment_form_id.code,
@@ -900,7 +913,7 @@ class AccountMove(models.Model):
                 "Year": currentDateTime.year,
             }
 
-            cfdi_data["Receiver"]["TaxZipCode"] = self.issuer_id.zip
+            cfdi_data["Receiver"]["TaxZipCode"] = self._l10n_mx_cfdi_issue_zip()
             cfdi_data["Receiver"]["FiscalRegime"] = "616"
 
     def _get_name_invoice_report(self):

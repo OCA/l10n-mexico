@@ -117,6 +117,13 @@ class CFDIAccountTestCommon(CFDITestMixin, AccountTestInvoicingCommon):
             return_value=ACTIVE_CFDI_RESPONSE,
         )
 
+    def _set_branch_zip(self, journal, code="23400"):
+        """Place of issue of the branch that sells with ``journal``."""
+        ZipCode = self.env["l10n_mx_catalogs.c_codigo_postal"]
+        journal.l10n_mx_cfdi_zip_id = ZipCode.search(
+            [("code", "=", code)], limit=1
+        ) or ZipCode.create({"code": code, "state_code": "BCS"})
+
     def _post_cfdi_invoice(self, invoice):
         auto = self.company.l10n_mx_cfdi_auto
         self.company.l10n_mx_cfdi_auto = False

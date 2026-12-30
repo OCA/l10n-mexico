@@ -137,6 +137,7 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
                 items_data = invoice.gather_invoice_cfdi_items_data()
                 all_items_data.extend(items_data)
             currency = self.move_ids[0].currency_id
+            zip_code = self.move_ids._l10n_mx_cfdi_issue_zip() or self.issuer_id.zip
 
             cfdi = cfdi_builder.build_comprobante(
                 issuer=self.issuer_id,
@@ -145,11 +146,11 @@ class CFDIGenericInvoiceCreate(models.TransientModel):
                     "Rfc": receiver.vat,
                     "CfdiUse": self.cfdi_use_id.code,
                     "FiscalRegime": receiver.tax_regime.code,
-                    "TaxZipCode": self.issuer_id.zip,
+                    "TaxZipCode": zip_code,
                 },
                 conceptos=all_items_data,
                 tipo_de_comprobante="I",
-                lugar_expedicion=self.issuer_id.zip,
+                lugar_expedicion=zip_code,
                 moneda=currency[0].name,
                 serie=cert.serie,
                 folio=cert.folio,

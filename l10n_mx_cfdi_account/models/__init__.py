@@ -1,5 +1,6 @@
 from . import (
     cfdi_document,
+    account_journal,
     account_move,
     account_move_line,
     account_tax,

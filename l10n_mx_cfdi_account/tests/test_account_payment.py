@@ -131,6 +131,20 @@ class TestAccountPayment(CFDIAccountTestCommon):
         self.assertTrue(captured["cfdi"].get("InformacionGlobal"))
         self.assertEqual(captured["cfdi"]["Receptor"]["RegimenFiscalReceptor"], "616")
 
+    def test_create_payment_cfdi_place_of_issue(self):
+        """The complement is issued by the branch that sold the invoice."""
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        self._set_branch_zip(invoice.journal_id)
+        payment = self._register_invoice_payment(invoice)
+        with self._mock_cfdi_publish() as publish:
+            payment.create_payment_cfdi()
+        self.assertEqual(publish.call_args.args[0]["LugarExpedicion"], "23400")
+
     def test_create_payment_cfdi_legacy_receiver(self):
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(

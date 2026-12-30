@@ -78,6 +78,7 @@ class AccountPayment(models.Model):
 
         issuer = self.reconciled_invoice_ids.issuer_id
         issuer.ensure_one()
+        zip_code = self.reconciled_invoice_ids._l10n_mx_cfdi_issue_zip()
 
         receiver = self.reconciled_invoice_ids.receiver_id
         if not receiver:
@@ -127,7 +128,7 @@ class AccountPayment(models.Model):
                     "Months": str(currentDateTime.month).rjust(2, "0"),
                     "Year": currentDateTime.year,
                 }
-                receiver_data["TaxZipCode"] = issuer.zip
+                receiver_data["TaxZipCode"] = zip_code
                 receiver_data["FiscalRegime"] = "616"
 
             # Keep Exportacion=01 (CFDI 4.0 / Facturama Multiemisor). Stripping
@@ -137,7 +138,7 @@ class AccountPayment(models.Model):
                 receiver=receiver_data,
                 conceptos=conceptos,
                 tipo_de_comprobante="P",
-                lugar_expedicion=issuer.zip,
+                lugar_expedicion=zip_code,
                 moneda="XXX",
                 serie=payment_cfdi.serie,
                 folio=payment_cfdi.folio,
