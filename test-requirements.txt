@@ -1,0 +1,3 @@
+odoo-addon-l10n_mx_catalogs @ git+https://github.com/OCA/l10n-mexico.git@refs/pull/180/head#subdirectory=l10n_mx_catalogs
+odoo-addon-l10n_mx_cfdi @ git+https://github.com/OCA/l10n-mexico.git@refs/pull/181/head#subdirectory=l10n_mx_cfdi
+odoo-addon-l10n_mx_cfdi_account @ git+https://github.com/OCA/l10n-mexico.git@refs/pull/182/head#subdirectory=l10n_mx_cfdi_account
