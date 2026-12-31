@@ -78,6 +78,7 @@ class AccountPayment(models.Model):
 
         issuer = self.reconciled_invoice_ids.issuer_id
         issuer.ensure_one()
+        zip_code = self.reconciled_invoice_ids._l10n_mx_cfdi_issue_zip()
 
         receiver = self.reconciled_invoice_ids.receiver_id
         if not receiver:
@@ -127,7 +128,7 @@ class AccountPayment(models.Model):
                     "Months": str(currentDateTime.month).rjust(2, "0"),
                     "Year": currentDateTime.year,
                 }
-                receiver_data["TaxZipCode"] = issuer.zip
+                receiver_data["TaxZipCode"] = zip_code
                 receiver_data["FiscalRegime"] = "616"
 
             # Keep Exportacion=01 (CFDI 4.0 / Facturama Multiemisor). Stripping
@@ -137,7 +138,7 @@ class AccountPayment(models.Model):
                 receiver=receiver_data,
                 conceptos=conceptos,
                 tipo_de_comprobante="P",
-                lugar_expedicion=issuer.zip,
+                lugar_expedicion=zip_code,
                 moneda="XXX",
                 serie=payment_cfdi.serie,
                 folio=payment_cfdi.folio,
@@ -357,6 +358,7 @@ class AccountPayment(models.Model):
         ``account.payment.register`` stores ``payment_form_id`` on the payment.
         The related ``move_id`` often has no Forma de pago, which previously
         sent ``PaymentForm: "False"`` to Facturama ("Forma de pago inválida").
+        The SAT does not accept 99 (to be defined), the form of a PPD invoice.
         """
         self.ensure_one()
         form = self.payment_form_id or self.move_id.payment_form_id
@@ -364,7 +366,7 @@ class AccountPayment(models.Model):
             invoices = self.reconciled_invoice_ids
             form = invoices[:1].payment_form_id if invoices else form
         code = form.code if form else False
-        if not code:
+        if not code or code == "99":
             raise ValidationError(
                 self.env._(
                     "Payment form (Forma de pago) is required to generate a "

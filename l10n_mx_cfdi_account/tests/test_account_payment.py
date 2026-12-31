@@ -131,6 +131,20 @@ class TestAccountPayment(CFDIAccountTestCommon):
         self.assertTrue(captured["cfdi"].get("InformacionGlobal"))
         self.assertEqual(captured["cfdi"]["Receptor"]["RegimenFiscalReceptor"], "616")
 
+    def test_create_payment_cfdi_place_of_issue(self):
+        """The complement is issued by the branch that sold the invoice."""
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        self._create_published_invoice_cfdi(invoice)
+        self._set_branch_zip(invoice.journal_id)
+        payment = self._register_invoice_payment(invoice)
+        with self._mock_cfdi_publish() as publish:
+            payment.create_payment_cfdi()
+        self.assertEqual(publish.call_args.args[0]["LugarExpedicion"], "23400")
+
     def test_create_payment_cfdi_legacy_receiver(self):
         invoice = self._post_cfdi_invoice(
             self._create_cfdi_invoice(
@@ -532,6 +546,20 @@ class TestAccountPayment(CFDIAccountTestCommon):
 
     def test_cfdi_payment_form_code_requires_form(self):
         payment = self.env["account.payment"].new({})
+        with self.assertRaises(ValidationError):
+            payment._cfdi_payment_form_code()
+
+    def test_cfdi_payment_form_code_rejects_99(self):
+        """A payment without a form does not take the 99 of its PPD invoice."""
+        invoice = self._post_cfdi_invoice(
+            self._create_cfdi_invoice(
+                payment_method_id=self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD").id
+            )
+        )
+        payment = self._register_invoice_payment(invoice)
+        self.assertEqual(payment._cfdi_payment_form_code(), "03")
+        payment.payment_form_id = False
+        payment.move_id.payment_form_id = False
         with self.assertRaises(ValidationError):
             payment._cfdi_payment_form_code()
 

@@ -19,13 +19,23 @@ Use this module after the PAC connection, issuers, and series are configured in
    information.
 3. On the **CFDI** tab, set the SAT product code and unit of measure.
 
+## Branches
+
+The CFDIs of a branch carry its postal code as the place of issue
+(*LugarExpedicion*), as the SAT asks for. In Invoicing > Configuration >
+Journals, set the **CFDI place of issue** of the sales journal of each branch.
+Invoices, credit notes, payment complements and global invoices use it. Without
+one, they carry the postal code of the issuer.
+
 ## Invoices
 
 1. Go to Customers > Invoices and create a new record.
 2. Select the customer. The fiscal data on the partner CFDI tab is required for
    stamping.
 3. Add products that have a SAT product code.
-4. Open the **CFDI** tab and set the payment method and payment form.
+4. Open the **CFDI** tab and set the payment method and payment form: PPD with
+   the form 99 if it will be paid later, or PUE with the form it was paid with.
+   Other combinations are not stamped.
 5. Confirm the invoice; it is stamped with the Mexican authority through the
    configured PAC. If **Check SAT list 69-B** is enabled in the CFDI
    settings (disabled by default), the module checks SAT list 69-B before

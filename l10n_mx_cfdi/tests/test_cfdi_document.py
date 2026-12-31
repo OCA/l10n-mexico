@@ -66,6 +66,18 @@ class TestCFDIDocument(CFDITestMixin, TransactionCase):
         self.assertTrue(document.verification_qr_code)
         self.assertIn("002", document.tax_codes)
 
+    def test_place_of_issue_comes_from_the_stamp(self):
+        """The printed one is that of the branch, not the one of the issuer."""
+        document = self._create_document()
+        self.assertEqual(document._get_issue_zip(), self.issuer.zip)
+        document.xml_file = base64.b64encode(
+            b'<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" '
+            b'LugarExpedicion="23400"/>'
+        )
+        self.assertEqual(document._get_issue_zip(), "23400")
+        document.xml_file = base64.b64encode(b"not an XML")
+        self.assertEqual(document._get_issue_zip(), self.issuer.zip)
+
     def test_files_in_cache_without_tracking_id(self):
         document = self._create_document()
         self.assertFalse(document.files_in_cache)

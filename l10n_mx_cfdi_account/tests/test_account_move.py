@@ -25,6 +25,54 @@ class TestAccountMove(CFDIAccountTestCommon):
         self.assertEqual(invoice.payment_method_id, self.customer.payment_method_id)
         self.assertEqual(invoice.payment_form_id, self.customer.payment_form_id)
 
+    def test_place_of_issue_of_the_branch(self):
+        """LugarExpedicion is the postal code of the branch, not of the issuer."""
+        self.customer.vat = "XAXX010101000"
+        invoice = self._post_cfdi_invoice(self._create_cfdi_invoice())
+        cfdi = invoice._gather_invoice_cfdi_data()
+        self.assertEqual(cfdi["LugarExpedicion"], self.issuer.zip)
+        self._set_branch_zip(invoice.journal_id)
+        with self._mock_cfdi_publish() as publish:
+            invoice.create_invoice_cfdi()
+            refund = self._create_cfdi_invoice(
+                move_type="out_refund", reversed_entry_id=invoice.id
+            )
+            self._post_cfdi_invoice(refund)
+            refund.create_refund_cfdi()
+        stamped = [call.args[0] for call in publish.call_args_list]
+        self.assertEqual([c["TipoDeComprobante"] for c in stamped], ["I", "E"])
+        for cfdi in stamped:
+            self.assertEqual(cfdi["LugarExpedicion"], "23400")
+            # The SAT asks for the same one in a CFDI to the general public.
+            self.assertEqual(cfdi["Receptor"]["DomicilioFiscalReceptor"], "23400")
+
+    def test_place_of_issue_of_several_branches(self):
+        """Invoices of several branches take the one of the issuer."""
+        invoice = self._create_cfdi_invoice()
+        self._set_branch_zip(invoice.journal_id)
+        other = self._create_cfdi_invoice(
+            journal_id=invoice.journal_id.copy({"l10n_mx_cfdi_zip_id": False}).id
+        )
+        self.assertEqual(invoice._l10n_mx_cfdi_issue_zip(), "23400")
+        self.assertEqual((invoice + other)._l10n_mx_cfdi_issue_zip(), self.issuer.zip)
+
+    def test_payment_method_and_form_must_match(self):
+        """99 (to be defined) goes with PPD, and only with PPD."""
+        undefined = self.env.ref("l10n_mx_catalogs.c_forma_pago_99")
+        cash = self.env.ref("l10n_mx_catalogs.c_forma_pago_01")
+        ppd = self.env.ref("l10n_mx_catalogs.c_metodo_pago_PPD")
+        for values in (
+            {"payment_form_id": undefined.id},
+            {"payment_method_id": ppd.id, "payment_form_id": cash.id},
+        ):
+            invoice = self._create_cfdi_invoice(**values)
+            with self.assertRaisesRegex(ValidationError, "do not match"):
+                invoice._validate_invoice_cfdi_required_fields()
+        self._create_cfdi_invoice()._validate_invoice_cfdi_required_fields()
+        self._create_cfdi_invoice(
+            payment_method_id=ppd.id
+        )._validate_invoice_cfdi_required_fields()
+
     def test_onchange_receiver_updates_cfdi_data(self):
         invoice = self.env["account.move"].new(
             {

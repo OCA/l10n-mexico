@@ -5,6 +5,7 @@ from io import BytesIO
 
 import qrcode
 from dateutil import parser
+from lxml import etree
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -535,6 +536,19 @@ class Document(models.Model):
                 entry.pdf_file = base64.b64encode(res["pdf"])
                 entry.pdf_filename = f"{entry.name or entry.uuid}.pdf"
             entry.state = "published"
+
+    def _get_issue_zip(self):
+        """Place of issue (LugarExpedicion), as stamped, to print the CFDI: it is
+        the one of the branch, which may not be the one of the issuer."""
+        self.ensure_one()
+        zip_code = None
+        if self.xml_file:
+            try:
+                root = etree.fromstring(base64.b64decode(self.xml_file))
+            except etree.XMLSyntaxError:
+                return self.issuer_id.zip
+            zip_code = root.get("LugarExpedicion")
+        return zip_code or self.issuer_id.zip
 
     def action_cancel(self):
         self.ensure_one()

@@ -9,7 +9,7 @@
 
         <br />
         <b class="mr-1">Lugar de Expedición:</b>
-        <span t-out="cfdi.issuer_id.zip" />
+        <span t-out="cfdi._get_issue_zip()" />
         <br />
 
         <b class="mr-1">Régimen Fiscal:</b>
